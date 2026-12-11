@@ -89,6 +89,7 @@ stringData:
   #   openssl rand -base64 32
   # Set once and keep: if it changes, everyone has to reconnect their Google account.
   HEARTH_ENCRYPTION_KEY: '{{ secrets.HEARTH_ENCRYPTION_KEY }}'
+  HEARTH_SETUP_CODE: '{{ secrets.HEARTH_SETUP_CODE }}'
   # -----------------------------------Reverse proxy configuration-----------------------------------
   # Regular expression of proxy addresses whose X-Forwarded-* headers are believed.
   # Default: private and loopback ranges.

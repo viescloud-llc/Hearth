@@ -27,3 +27,4 @@ jobs:
         {{ secrets.POSTGRES_USERNAME }}=${{ secrets.POSTGRES_USERNAME }}
         {{ secrets.POSTGRES_PASSWORD }}=${{ secrets.POSTGRES_PASSWORD }}
         {{ secrets.HEARTH_ENCRYPTION_KEY }}=${{ secrets.HEARTH_ENCRYPTION_KEY }}
+        {{ secrets.HEARTH_SETUP_CODE }}=${{ secrets.HEARTH_SETUP_CODE }}
