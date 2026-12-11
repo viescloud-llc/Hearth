@@ -1,0 +1,124 @@
+# Hearth V1 checklist
+
+Tracks the work described in [v1-spec.md](v1-spec.md). Tick an item when it is built and verified. Milestones are in build order; each depends on the ones before it.
+
+## 0. Foundation
+
+- [ ] Confirm the open points in section 14 of the specification
+- [ ] Repository layout for backend and frontend
+- [ ] Spring Boot backend skeleton with module boundaries
+- [ ] Angular frontend skeleton
+- [ ] PostgreSQL connection and schema migrations
+- [ ] API description published by the backend and Angular client generated from it
+- [ ] Single multi-stage Dockerfile building frontend and backend into one image
+- [ ] Backend serves the frontend, with fallback to the entry page for deep links
+- [ ] Docker Compose environment for development
+- [ ] Build and test pipeline
+- [ ] nginx configuration with forwarded headers, and the backend trusting them only from the proxy
+
+## 1. Instance and authentication
+
+- [ ] First-run detection and setup wizard
+- [ ] Setup code printed in the server log and required by the wizard
+- [ ] First user created as instance admin
+- [ ] Local login and logout with server-side sessions
+- [ ] Password hashing and login attempt limits
+- [ ] Instance settings: base URL, with pre-fill and mismatch warning
+- [ ] Instance settings: Google OAuth client ID and secret
+- [ ] Instance settings: local registration on or off
+- [ ] Self-registration page, shown only when enabled
+- [ ] Instance admin creates users and resets passwords
+- [ ] Granting and removing the instance admin role, never fewer than one
+- [ ] Account page: change own password
+
+## 2. Households and profiles
+
+- [ ] Create a household; creator becomes owner
+- [ ] Profiles: name, colour, avatar
+- [ ] Standalone profiles without a login
+- [ ] Link a standalone profile to a user
+- [ ] Find a user by exact username and add them, with notification
+- [ ] Find a household and request to join; accept or decline
+- [ ] Household discoverability setting
+- [ ] Appoint and remove maintainers
+- [ ] Transfer ownership
+- [ ] Leave or remove a member, including cleanup of their shares and copies
+- [ ] Delete a household
+- [ ] Household switcher for users in several households
+- [ ] Permission checks for every action in the specification's permissions table
+
+## 3. Google connection and synchronisation
+
+- [ ] Google Cloud project set up and documented for instance admins
+- [ ] Connect a Google account as a user
+- [ ] Connect a Google account as a household
+- [ ] Encrypted storage of connection credentials
+- [ ] List the calendars of a connection
+- [ ] Provider boundary with Google as the first provider
+- [ ] Initial copy of a calendar's events
+- [ ] Scheduled incremental refresh
+- [ ] Recurring events, exceptions, time zones and all-day events stored correctly
+- [ ] Detect a revoked connection and prompt to reconnect
+- [ ] Disconnect, including deletion of copies
+
+## 4. Sharing
+
+- [ ] Share a calendar to a household as read or read-and-write
+- [ ] Separate shares per household for users in several
+- [ ] Tag a shared calendar to a profile
+- [ ] Change or remove a share, including deletion of copies
+- [ ] Shares enforced on every read and write
+
+## 5. Calendar and personal view
+
+- [ ] Calendar widget with day, week, month and agenda displays
+- [ ] Combined display of several calendars
+- [ ] Same event in several calendars shown once
+- [ ] Colour by profile or by calendar, with filtering
+- [ ] Create an event with target calendar picker
+- [ ] Edit and delete an event, written to Google first
+- [ ] Recurring events: edit "this event" and "all events"
+- [ ] Conflict handling when the event changed at Google
+- [ ] Read-only events shown as read-only
+- [ ] Personal view with calendar selection from own and household-shared calendars
+- [ ] View stored as configuration: layout, theme, calendars
+- [ ] One theme, built from named design values
+- [ ] Layouts for phone, tablet and desktop
+
+## 6. Family view and kiosk
+
+- [ ] Family view with calendar selection by owner and maintainers
+- [ ] Household default calendar for new events
+- [ ] Kiosk layout, touch-first
+- [ ] Create a kiosk link as read-only or read-and-write
+- [ ] Device pairing from the link
+- [ ] List, approve and revoke links and paired devices
+- [ ] Effective permission as the lower of link and share
+- [ ] Changes appear on the kiosk without refresh
+- [ ] Offline display, indicator and automatic reconnect
+
+## 7. Kiosk identity and PIN
+
+- [ ] "Who are you?" profile picker
+- [ ] Edits require an acting profile
+- [ ] Inactivity timeout, active-profile indicator and switch control
+- [ ] Set and change a PIN, from a full login only
+- [ ] PIN attempt limit and lockout cleared by full login
+- [ ] Per-user opt-in for unlock on kiosks
+- [ ] Unlock tier: unshared calendars viewable and editable on a paired device
+- [ ] Shorter timeout, indicator and "lock now" while unlocked
+- [ ] Unlock blocked from connections, sharing, credentials and household management
+- [ ] Touch-friendly event entry with pickers and presets
+
+## 8. Hardening and release
+
+- [ ] Audit log for edits through shares and on kiosks
+- [ ] Review that no role can read unshared data
+- [ ] Review of link, session and PIN handling
+- [ ] Image published as `viescloud/hearth`, tagged with version and `latest`
+- [ ] Docker Compose template file with optional PostgreSQL, volume, health check and documented environment variables
+- [ ] Kubernetes manifests, including secrets for the encryption key
+- [ ] Backup and restore procedure for the database
+- [ ] Raspberry Pi kiosk setup guide
+- [ ] Instance admin guide: installation, Google setup, first run
+- [ ] Trial with the real family on the real kiosk

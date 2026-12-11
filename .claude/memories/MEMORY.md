@@ -1,0 +1,10 @@
+- [Notes location and consult mode](notes-location-and-consult-mode.md) — keep Hearth discussion notes in this folder; no implementation until the user says so
+- [Commit only when asked](commit-only-when-asked.md) — never git commit or push unless the user explicitly says so, each time
+- [V1 spec and checklist](v1-spec-and-checklist.md) — docs/v1-spec.md and docs/v1-todo.md are the current design and tracker; agreed V1 scope; nine points still unconfirmed
+- [Project vision](project-vision.md) — family "everything" app, Pi kiosk, V1 = Google calendar viewer/editor, share-link family view
+- [Core concept: connect and share](core-concept-connect-and-share.md) — member or household connects a service and opts to share read/write to the household; combined calendar views
+- [Households and roles](households-and-roles.md) — independent local users in multiple households, owner/maintainer/member, join flows, kiosk PIN unlock, login-less profiles
+- [Instance and auth](instance-and-auth.md) — first-run wizard creates instance admin, OIDC via Authentik, local registration controls
+- [Decisions](decisions.md) — Spring Boot + Angular, own auth, nginx/HTTPS, base URL setting, touch kiosk, template-based flexibility, Google-only V1; plus my advice on each
+- [Architecture recommendations](architecture-recommendations.md) — my original proposed design (sync-and-cache calendars, kiosk link security, views as config)
+- [Open questions](open-questions.md) — spec section 14 confirmations, committing the docs, when to start building
