@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Hearth">
+  <rect width="120" height="120" rx="26" fill="#c2552d"/>
+  <path d="M60 20 99 53v41a7 7 0 0 1-7 7H28a7 7 0 0 1-7-7V53Z" fill="#faf7f2" stroke="#faf7f2" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M61 44c10 12 17 21 17 31a18 18 0 0 1-36 0c0-7 4-12 8-18 2 4 4 6 7 5-1-6 0-12 4-18Z" fill="#c2552d"/>
+  <path d="M60 68c5 6 8 10 8 14a8 8 0 0 1-16 0c0-4 3-7 5-10 1 2 2 2 3 2 0-2 0-4 0-6Z" fill="#f2b34c"/>
+</svg>

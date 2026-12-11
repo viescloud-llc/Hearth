@@ -66,3 +66,15 @@
   color: #fff;
   font-size: 0.875rem;
 }
+
+.foot {
+  display: flex;
+  justify-content: center;
+  gap: var(--hearth-space-2);
+  padding: var(--hearth-space-2);
+  font-size: 0.875rem;
+
+  a {
+    color: var(--hearth-color-text-muted);
+  }
+}

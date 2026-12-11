@@ -39,6 +39,11 @@ Implementation started 2026-12-11 with milestone 0 (Foundation) of `docs/v1-todo
 - A connection Google rejects is marked `NEEDS_ATTENTION`, its copies are kept, and reconnecting the same Google account for the same owner restores the same connection row.
 - The instance admin guide for Google is `docs/google-setup.md`; On 2026-12-11 the user's screenshot showed the console is organised as Google Auth Platform with pages Branding, Audience, Clients, Data Access; the guide was rewritten to those names, but the remaining steps are still unchecked against the real console.
 
+**Google publishing (2026-12-11)**
+- Google refuses to publish an app without a home page and a privacy policy address, and its branding review does not run scripts and rejects a home page behind a login. So `frontend/public/about.html` and `privacy.html` are plain static pages, and the backend serves any `<path>.html` file at `<path>` (so `/about`, `/privacy`). The user's instance is at `https://hearth.viescloud.com`.
+- A logo exists at `frontend/public/logo.svg` (plus 120 and 512 pixel PNGs); not yet used as favicon or in the top bar. Uploading a logo to Google forces verification, so the guide says not to.
+- I first told the user to leave the home page and privacy links empty; that was wrong.
+
 **Development machine quirks**
 - The workspace is itself a container with the host's Docker socket. Ports published by containers are not on `localhost`; reach them through the Docker gateway address (Testcontainers picked `172.18.0.1`).
 - Docker is slow here: a PostgreSQL test container takes 45–90 seconds to start, and an image build can exceed ten minutes.

@@ -63,6 +63,17 @@ class HearthApplicationTests {
 	}
 
 	@Test
+	void plainPagesAreServedWithoutTheirExtension() throws Exception {
+		for (String path : new String[] { "/about", "/about.html" }) {
+			HttpResponse<String> response = get(path);
+			assertThat(response.statusCode()).as(path).isEqualTo(200);
+			assertThat(response.body()).as(path).contains("Plain test page").doesNotContain("Hearth test entry page");
+			assertThat(response.headers().firstValue("Content-Type")).as(path).hasValueSatisfying(
+					type -> assertThat(type).startsWith("text/html"));
+		}
+	}
+
+	@Test
 	void realFilesAreServed() throws Exception {
 		assertThat(get("/styles.css").body()).isEqualTo("body{}\n");
 	}

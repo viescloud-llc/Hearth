@@ -40,7 +40,15 @@ class FrontendConfiguration implements WebMvcConfigurer {
 			if (requested != null) {
 				return requested;
 			}
-			return isFrontendRoute(resourcePath) && this.entryPage.isReadable() ? this.entryPage : null;
+			if (!isFrontendRoute(resourcePath)) {
+				return null;
+			}
+			// Plain pages such as /about and /privacy are files; they must be readable without scripts.
+			Resource page = resourcePath.isEmpty() ? null : super.getResource(resourcePath + ".html", location);
+			if (page != null) {
+				return page;
+			}
+			return this.entryPage.isReadable() ? this.entryPage : null;
 		}
 
 		static boolean isFrontendRoute(String path) {

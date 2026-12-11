@@ -21,8 +21,13 @@ Open **Google Auth Platform** (also reachable as **APIs & Services → OAuth con
 **Branding**
 
 1. Enter an app name and your contact email.
-2. Leave the home page, privacy policy and terms of service links empty; they are only needed for Google's verification.
-3. Under **Authorised domains**, add the registrable domain of your Hearth address, without `https://` or a subdomain. For `https://hearth.example.org`, enter `example.org`.
+2. **Application home page**: your Hearth address followed by `/about`, for example `https://hearth.example.org/about`. Hearth serves a plain page there, readable without sign-in, that explains what the app is and why it asks for calendar access. Do not use the bare address: it leads to the sign-in page, which Google rejects as a home page.
+3. **Application privacy policy link**: your Hearth address followed by `/privacy`, for example `https://hearth.example.org/privacy`. Hearth serves its privacy policy there without sign-in.
+4. Leave the terms of service link empty.
+5. Under **Authorised domains**, add the registrable domain of your Hearth address, without `https://` or a subdomain. For `https://hearth.example.org`, enter `example.org`.
+6. Do not upload a logo: with a logo, Google requires the app to go through verification once it is published.
+
+Google will not let you publish the app until the app name, support email, home page and privacy policy link are filled in.
 
 **Audience**
 
@@ -37,6 +42,13 @@ You do not need to complete Google's verification for a family instance. Without
 
 1. Click **Add or remove scopes**.
 2. Tick `https://www.googleapis.com/auth/calendar`, `openid` and `.../auth/userinfo.email`, and save. Hearth reads and writes events on the calendars of each connected account, and uses the email address to label the connection.
+
+### Publishing versus verification
+
+These are two different things, and a family instance needs only the first.
+
+- **Publishing** (status "In production") lets any Google account connect and stops connections ending after 7 days. People see a "Google hasn't verified this app" page and continue through **Advanced**. Google limits an unverified app to 100 users.
+- **Verification** removes that warning page. Google reviews the app: the home page domain must be verified as yours in Google Search Console, the home page and privacy policy must pass its checks, and because calendar access is a sensitive scope it also asks for a written justification and a demonstration video. If the console lists "Branding verification issues", they concern this review and do not stop a published app from working.
 
 ## 3. Create the OAuth client
 

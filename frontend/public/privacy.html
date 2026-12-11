@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Privacy policy - Hearth</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/logo.svg">
+  <style>
+    :root { --surface:#faf7f2; --raised:#fff; --text:#2b2622; --muted:#6f655c; --accent:#c2552d; --border:#e4dcd2; }
+    body { margin:0; background:var(--surface); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.55; }
+    header { display:flex; align-items:center; gap:.75rem; padding:.75rem 1rem; background:var(--raised); border-bottom:1px solid var(--border); }
+    header img { width:2.25rem; height:2.25rem; }
+    header a.brand { color:var(--accent); font-size:1.25rem; font-weight:700; text-decoration:none; }
+    header nav { margin-left:auto; display:flex; gap:1rem; }
+    main { max-width:46rem; margin:2rem auto; padding:2rem; background:var(--raised); border:1px solid var(--border); border-radius:.75rem; }
+    h1 { margin-top:0; } h2 { margin-top:2rem; }
+    a { color:var(--accent); }
+    .muted { color:var(--muted); }
+    @media (max-width:50rem) { main { margin:1rem; padding:1.25rem; } }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="/logo.svg" alt="">
+    <a class="brand" href="/about.html">Hearth</a>
+    <nav><a href="/about.html">About</a><a href="/privacy.html">Privacy</a><a href="/">Sign in</a></nav>
+  </header>
+  <main>
+    <h1>Privacy policy</h1>
+    <p>
+      Hearth is self-hosted software. This instance is operated by its administrator for their own household or
+      community. Everything described here is stored on the administrator's own server; there is no company behind
+      this instance and no other service that receives your data.
+    </p>
+
+    <h2>Data this instance collects</h2>
+    <ul>
+      <li><strong>Account data:</strong> your username, the name you choose to show, and a hash of your password.</li>
+      <li><strong>Household data:</strong> the households you belong to and your profile in each (name, colour, avatar).</li>
+      <li>
+        <strong>Google user data, only if you connect a Google account:</strong> the account's email address; an
+        access credential issued by Google; and the calendars and events of that account (titles, descriptions,
+        locations, times, recurrence and attendees as Google provides them).
+      </li>
+      <li><strong>Technical data:</strong> a session cookie that keeps you signed in, and server logs of requests.</li>
+    </ul>
+    <p>Hearth does not use advertising or analytics services and sets no tracking cookies.</p>
+
+    <h2>How Google user data is accessed and used</h2>
+    <ul>
+      <li>
+        Hearth reads your Google calendars and events to display them to you, and to the households you choose to
+        share a calendar with.
+      </li>
+      <li>
+        Hearth creates, changes and deletes events at Google only when you, or a household member you gave write access
+        to a shared calendar, make that change in Hearth.
+      </li>
+      <li>Your email address is used only to label the connection.</li>
+      <li>Google user data is not used for advertising, profiling, or training of machine-learning models.</li>
+    </ul>
+
+    <h2>How Google user data is stored and protected</h2>
+    <ul>
+      <li>A copy of your calendars and events is kept in this instance's database, so they display quickly.</li>
+      <li>The credential Google issues is stored encrypted, with a key held separately from the database.</li>
+      <li>Connections between your browser and this instance are encrypted (HTTPS).</li>
+      <li>Nobody, including the instance's administrator role, can see a calendar in Hearth that you have not shared.</li>
+    </ul>
+
+    <h2>Sharing and disclosure</h2>
+    <ul>
+      <li>
+        A calendar becomes visible to the members of a household only when the owner of the connection shares that
+        calendar with that household, and stops being visible when the share is removed.
+      </li>
+      <li>
+        Google user data is not sold and is not transferred or disclosed to any third party, except where required by law.
+      </li>
+    </ul>
+    <p>
+      Hearth's use and transfer of information received from Google APIs to any other app will adhere to the
+      <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>,
+      including the Limited Use requirements.
+    </p>
+
+    <h2>Retention and deletion</h2>
+    <ul>
+      <li>Copies of Google data are kept for as long as the account stays connected.</li>
+      <li>
+        Disconnecting a Google account on the Connections page withdraws Hearth's access at Google and immediately
+        deletes the stored credential and every copy of that account's calendars and events.
+      </li>
+      <li>
+        You can also withdraw access at any time in your Google account, under
+        <a href="https://myaccount.google.com/connections">third-party apps and services</a>.
+      </li>
+      <li>Leaving a household, or being removed from it, ends everything you shared with it.</li>
+      <li>To have your Hearth account and its data deleted, contact the administrator of this instance.</li>
+    </ul>
+
+    <h2>Contact</h2>
+    <p>
+      Questions about this policy or about your data go to the administrator of this instance, the person who gave you
+      your account. See also <a href="/about.html">what Hearth is and why it asks for access</a>.
+    </p>
+  </main>
+</body>
+</html>
