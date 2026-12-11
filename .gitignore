@@ -1,1 +1,7 @@
 .claude/settings.local.json
+
+# Frontend build copied into the backend when building the image
+/backend/src/main/resources/static/
+
+# Local environment for docker compose
+/.env

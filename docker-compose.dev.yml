@@ -1,0 +1,28 @@
+# Development database only. Run the backend and frontend from source against it:
+#
+#   docker compose -f docker-compose.dev.yml up -d
+#   (cd backend && ./mvnw spring-boot:run)     # http://localhost:8080
+#   (cd frontend && npm start)                 # http://localhost:4200, proxies /api to the backend
+#
+# The backend's default settings match this database, so no environment variables are needed.
+name: hearth-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: hearth
+      POSTGRES_USER: hearth
+      POSTGRES_PASSWORD: hearth
+    ports:
+      - "${HEARTH_DEV_DB_PORT:-5432}:5432"
+    volumes:
+      - hearth-dev-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U hearth -d hearth"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  hearth-dev-db:

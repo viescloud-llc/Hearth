@@ -1,0 +1,28 @@
+name: Kubernetes Deployment
+
+on:
+  workflow_run:
+    workflows: ["Docker Build with Auto-Versioning"]
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy-basic:
+    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+    uses: Viescloud-llc/workflows/.gitea/workflows/k8s-deploy-ssh.yml@main
+    with:
+      server_ip: ${{ vars.K8S_MASTER_IPV4 }}
+      k8s_path: './k8s'
+      variables_replace: |
+        {{ vars.HEARTH_LOAD_BALANCER_IP }}=${{ vars.HEARTH_LOAD_BALANCER_IP }}
+    secrets:
+      ssh_username: ${{ secrets.K8S_MASTER_SSH_USERNAME }}
+      ssh_password: ${{ secrets.K8S_MASTER_SSH_PASSWORD }}
+      secrets_replace: |
+        {{ secrets.POSTGRES_IPV4 }}=${{ secrets.POSTGRES_IPV4 }}
+        {{ secrets.POSTGRES_PORT }}=${{ secrets.POSTGRES_PORT }}
+        {{ secrets.POSTGRES_USERNAME }}=${{ secrets.POSTGRES_USERNAME }}
+        {{ secrets.POSTGRES_PASSWORD }}=${{ secrets.POSTGRES_PASSWORD }}

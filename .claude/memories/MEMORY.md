@@ -1,4 +1,4 @@
-- [Notes location and consult mode](notes-location-and-consult-mode.md) — keep Hearth discussion notes in this folder; no implementation until the user says so
+- [Notes location and consult mode](notes-location-and-consult-mode.md) — keep Hearth discussion notes in this folder; consult mode ended 2026-12-11, implementation is under way
 - [Commit only when asked](commit-only-when-asked.md) — never git commit or push unless the user explicitly says so, each time
 - [V1 spec and checklist](v1-spec-and-checklist.md) — docs/v1-spec.md and docs/v1-todo.md are the current design and tracker; agreed V1 scope; nine points still unconfirmed
 - [Project vision](project-vision.md) — family "everything" app, Pi kiosk, V1 = Google calendar viewer/editor, share-link family view
@@ -7,4 +7,5 @@
 - [Instance and auth](instance-and-auth.md) — first-run wizard creates instance admin, OIDC via Authentik, local registration controls
 - [Decisions](decisions.md) — Spring Boot + Angular, own auth, nginx/HTTPS, base URL setting, touch kiosk, template-based flexibility, Google-only V1; plus my advice on each
 - [Architecture recommendations](architecture-recommendations.md) — my original proposed design (sync-and-cache calendars, kiosk link security, views as config)
-- [Open questions](open-questions.md) — spec section 14 confirmations, committing the docs, when to start building
+- [Open questions](open-questions.md) — spec section 14 confirmations, still unanswered and needed before milestone 1
+- [Implementation progress](implementation-progress.md) — choices made while building that the spec does not record (package name, versions, API description workflow, environment quirks)

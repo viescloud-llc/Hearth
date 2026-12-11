@@ -1,0 +1,26 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  min-height: var(--hearth-touch-target);
+  padding: 0 var(--hearth-space-2);
+  background: var(--hearth-color-surface-raised);
+  border-bottom: 1px solid var(--hearth-color-border);
+}
+
+.brand {
+  color: var(--hearth-color-accent);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.content {
+  flex: 1;
+  padding: var(--hearth-space-3) var(--hearth-space-2);
+}

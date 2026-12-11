@@ -5,16 +5,16 @@ Tracks the work described in [v1-spec.md](v1-spec.md). Tick an item when it is b
 ## 0. Foundation
 
 - [ ] Confirm the open points in section 14 of the specification
-- [ ] Repository layout for backend and frontend
-- [ ] Spring Boot backend skeleton with module boundaries
-- [ ] Angular frontend skeleton
-- [ ] PostgreSQL connection and schema migrations
-- [ ] API description published by the backend and Angular client generated from it
-- [ ] Single multi-stage Dockerfile building frontend and backend into one image
-- [ ] Backend serves the frontend, with fallback to the entry page for deep links
-- [ ] Docker Compose environment for development
-- [ ] Build and test pipeline
-- [ ] nginx configuration with forwarded headers, and the backend trusting them only from the proxy
+- [x] Repository layout for backend and frontend
+- [x] Spring Boot backend skeleton with module boundaries
+- [x] Angular frontend skeleton
+- [x] PostgreSQL connection and schema migrations
+- [x] API description published by the backend and Angular client generated from it
+- [x] Single multi-stage Dockerfile building frontend and backend into one image
+- [x] Backend serves the frontend, with fallback to the entry page for deep links
+- [x] Docker Compose environment for development
+- [ ] Build and test pipeline (image build, deploy and GitHub backup workflows written in `.gitea/workflows/`; not yet run, and none of them runs the tests)
+- [x] nginx configuration with forwarded headers, and the backend trusting them only from the proxy
 
 ## 1. Instance and authentication
 

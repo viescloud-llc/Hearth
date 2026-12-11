@@ -19,4 +19,4 @@ On 2026-12-11 the user asked for a V1 specification document and a V1 TODO featu
 
 **Still unconfirmed:** section 14 of the spec lists nine points I proposed that the user never explicitly agreed (source of truth and sync, cookie sessions, setup code, exact-username search, PIN per profile, no anonymous kiosk edits, deferring "this and following" recurrence edits, polling, calendar-level tagging). Get these confirmed before implementation.
 
-Consult-only mode still applies: see [[notes-location-and-consult-mode]].
+Consult-only mode ended on 2026-12-11; see [[notes-location-and-consult-mode]] and [[implementation-progress]].

@@ -1,0 +1,34 @@
+/*
+ * Theme: named design values. Components use only these names, never raw colours or sizes,
+ * so another theme can be added by supplying a different set of values.
+ */
+:root {
+  --hearth-color-surface: #faf7f2;
+  --hearth-color-surface-raised: #ffffff;
+  --hearth-color-text: #2b2622;
+  --hearth-color-text-muted: #6f655c;
+  --hearth-color-accent: #c2552d;
+  --hearth-color-ok: #2e7d4f;
+  --hearth-color-problem: #b3261e;
+  --hearth-color-border: #e4dcd2;
+
+  --hearth-font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --hearth-space-1: 0.5rem;
+  --hearth-space-2: 1rem;
+  --hearth-space-3: 2rem;
+  --hearth-radius: 0.75rem;
+  /* Smallest comfortable touch target, for the kiosk. */
+  --hearth-touch-target: 3rem;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--hearth-color-surface);
+  color: var(--hearth-color-text);
+  font-family: var(--hearth-font-family);
+}

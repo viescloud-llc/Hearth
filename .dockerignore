@@ -1,0 +1,9 @@
+.git
+.claude
+docs
+**/node_modules
+**/dist
+**/.angular
+**/target
+frontend/src/app/api
+backend/src/main/resources/static

@@ -1,6 +1,6 @@
 # Hearth V1 specification
 
-Status: draft for review, 2026-12-11. No code exists yet.
+Status: draft for review, 2026-12-11. Implementation started the same day; see the checklist for what is built.
 
 Progress is tracked in [v1-todo.md](v1-todo.md).
 

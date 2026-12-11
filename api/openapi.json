@@ -1,0 +1,47 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "Hearth API",
+    "version" : "1"
+  },
+  "servers" : [ {
+    "url" : "/"
+  } ],
+  "paths" : {
+    "/api/status" : {
+      "get" : {
+        "operationId" : "getStatus",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/InstanceStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Basic facts about this instance, readable without signing in",
+        "tags" : [ "status" ]
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "InstanceStatus" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "version" ]
+      }
+    }
+  }
+}
