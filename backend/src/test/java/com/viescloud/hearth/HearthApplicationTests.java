@@ -37,7 +37,6 @@ class HearthApplicationTests {
 		Integer applied = this.jdbc.queryForObject("select count(*) from flyway_schema_history where success",
 				Integer.class);
 		assertThat(applied).isPositive();
-		assertThat(this.jdbc.queryForObject("select count(*) from instance_setting", Integer.class)).isZero();
 	}
 
 	@Test
@@ -69,10 +68,12 @@ class HearthApplicationTests {
 	}
 
 	@Test
-	void missingFilesAndUnknownBackendPathsAreNotFound() throws Exception {
-		for (String path : new String[] { "/missing.js", "/api/no-such-thing", "/api", "/actuator/no-such-thing" }) {
+	void missingFilesAndUnknownBackendPathsNeverReturnTheEntryPage() throws Exception {
+		assertThat(get("/missing.js").statusCode()).isEqualTo(404);
+		// Unknown backend paths are indistinguishable from protected ones until signed in.
+		for (String path : new String[] { "/api/no-such-thing", "/api", "/actuator/no-such-thing" }) {
 			HttpResponse<String> response = get(path);
-			assertThat(response.statusCode()).as(path).isEqualTo(404);
+			assertThat(response.statusCode()).as(path).isEqualTo(401);
 			assertThat(response.body()).as(path).doesNotContain("Hearth test entry page");
 		}
 	}

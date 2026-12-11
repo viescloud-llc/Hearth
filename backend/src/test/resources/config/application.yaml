@@ -1,0 +1,7 @@
+# Defaults for every test context; merged over the application's own configuration.
+hearth:
+  encryption-key: dGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXktMTIzNDU=
+  sync:
+    # Tests trigger refreshes themselves.
+    interval: PT24H
+    initial-delay: PT24H

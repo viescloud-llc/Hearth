@@ -1,6 +1,41 @@
 <header class="bar">
   <a class="brand" routerLink="/">Hearth</a>
+  @if (session.user(); as user) {
+    <nav class="links">
+      @if (store.households().length > 0) {
+        <label class="switcher">
+          <span class="visually-hidden">Household</span>
+          <select #switcher [value]="currentHousehold()" (change)="switchHousehold(switcher.value)">
+            <option value="">All households</option>
+            @for (household of store.households(); track household.id) {
+              <option [value]="household.id" [selected]="household.id === currentHousehold()">{{ household.name }}</option>
+            }
+          </select>
+        </label>
+      }
+      <a routerLink="/connections" routerLinkActive="active">Connections</a>
+      <a routerLink="/notifications" routerLinkActive="active">
+        Notifications
+        @if (store.unread() > 0) {
+          <span class="badge">{{ store.unread() }}</span>
+        }
+      </a>
+      @if (user.instanceAdmin) {
+        <a routerLink="/admin/settings" routerLinkActive="active">Instance</a>
+        <a routerLink="/admin/users" routerLinkActive="active">Users</a>
+      }
+      <a routerLink="/account" routerLinkActive="active">{{ user.displayName }}</a>
+      <button type="button" class="button secondary" (click)="signOut()">Sign out</button>
+    </nav>
+  }
 </header>
 <main class="content">
-  <router-outlet />
+  @if (session.status()) {
+    <router-outlet />
+  } @else {
+    <section class="card">
+      <h1>Hearth</h1>
+      <p class="message problem">The server cannot be reached. Reload the page to try again.</p>
+    </section>
+  }
 </main>

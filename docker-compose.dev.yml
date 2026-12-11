@@ -1,10 +1,11 @@
 # Development database only. Run the backend and frontend from source against it:
 #
 #   docker compose -f docker-compose.dev.yml up -d
+#   export HEARTH_ENCRYPTION_KEY=...           # once: openssl rand -base64 32, then keep the same value
 #   (cd backend && ./mvnw spring-boot:run)     # http://localhost:8080
 #   (cd frontend && npm start)                 # http://localhost:4200, proxies /api to the backend
 #
-# The backend's default settings match this database, so no environment variables are needed.
+# The backend's default settings match this database; the encryption key is the only variable it needs.
 name: hearth-dev
 
 services:

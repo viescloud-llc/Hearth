@@ -84,6 +84,11 @@ stringData:
   HEARTH_DB_NAME: 'Hearth'
   HEARTH_DB_USER: '{{ secrets.POSTGRES_USERNAME }}'
   HEARTH_DB_PASSWORD: '{{ secrets.POSTGRES_PASSWORD }}'
+  # -----------------------------------Encryption-----------------------------------
+  # Encrypts stored Google tokens and the Google client secret. 32 random bytes, base64:
+  #   openssl rand -base64 32
+  # Set once and keep: if it changes, everyone has to reconnect their Google account.
+  HEARTH_ENCRYPTION_KEY: '{{ secrets.HEARTH_ENCRYPTION_KEY }}'
   # -----------------------------------Reverse proxy configuration-----------------------------------
   # Regular expression of proxy addresses whose X-Forwarded-* headers are believed.
   # Default: private and loopback ranges.

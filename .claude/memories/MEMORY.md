@@ -9,3 +9,4 @@
 - [Architecture recommendations](architecture-recommendations.md) — my original proposed design (sync-and-cache calendars, kiosk link security, views as config)
 - [Open questions](open-questions.md) — spec section 14 confirmations, still unanswered and needed before milestone 1
 - [Implementation progress](implementation-progress.md) — choices made while building that the spec does not record (package name, versions, API description workflow, environment quirks)
+- [Deployment and testing](deployment-and-testing.md) — instance at 10.23.3.26, headless Playwright setup, fix-checklist convention, admin/admin account still owed

@@ -11,9 +11,40 @@ spring:
       ddl-auto: validate
   flyway:
     locations: classpath:db/migration
+  session:
+    timeout: 30d
+    jdbc:
+      initialize-schema: never
+  mvc:
+    problemdetails:
+      enabled: true
+
+hearth:
+  # One-time code required by the first-run wizard. Generated and logged at startup when not set.
+  setup-code: ${HEARTH_SETUP_CODE:}
+  # Encrypts stored provider credentials and the Google client secret. 32 random bytes, base64.
+  encryption-key: ${HEARTH_ENCRYPTION_KEY:}
+  sync:
+    # How often every connected calendar is refreshed from its provider.
+    interval: ${HEARTH_SYNC_INTERVAL:PT5M}
+    initial-delay: PT30S
+  google:
+    auth-uri: https://accounts.google.com/o/oauth2/v2/auth
+    token-uri: https://oauth2.googleapis.com/token
+    revoke-uri: https://oauth2.googleapis.com/revoke
+    userinfo-uri: https://openidconnect.googleapis.com/v1/userinfo
+    calendar-api-uri: https://www.googleapis.com/calendar/v3
+  # Initial value for the base URL setting, used until an instance admin saves one.
+  base-url: ${HEARTH_BASE_URL:}
 
 server:
   port: ${HEARTH_PORT:8080}
+  servlet:
+    session:
+      cookie:
+        name: HEARTH_SESSION
+        http-only: true
+        same-site: lax
   # Forwarded headers (scheme, host, client address) are honoured only when the request
   # comes from an address matching the trusted proxy pattern; from anyone else they are ignored.
   forward-headers-strategy: native

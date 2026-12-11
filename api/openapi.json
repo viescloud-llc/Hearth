@@ -8,6 +8,1030 @@
     "url" : "/"
   } ],
   "paths" : {
+    "/api/account/password" : {
+      "put" : {
+        "operationId" : "changeOwnPassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Change the signed-in user's password and sign out their other sessions",
+        "tags" : [ "account" ]
+      }
+    },
+    "/api/admin/settings" : {
+      "get" : {
+        "operationId" : "getInstanceSettings",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SettingsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Read the instance settings",
+        "tags" : [ "admin" ]
+      },
+      "put" : {
+        "operationId" : "updateInstanceSettings",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SettingsUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SettingsView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Save the instance settings",
+        "tags" : [ "admin" ]
+      }
+    },
+    "/api/admin/users" : {
+      "get" : {
+        "operationId" : "listUsers",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/UserAccount"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "All users of this instance",
+        "tags" : [ "admin" ]
+      },
+      "post" : {
+        "operationId" : "createUser",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewAccountRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserAccount"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Create a user directly",
+        "tags" : [ "admin" ]
+      }
+    },
+    "/api/admin/users/{id}/instance-admin" : {
+      "put" : {
+        "operationId" : "setInstanceAdmin",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AdminRole"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserAccount"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Grant or remove the instance admin role; the last admin cannot be removed",
+        "tags" : [ "admin" ]
+      }
+    },
+    "/api/admin/users/{id}/password" : {
+      "put" : {
+        "operationId" : "resetUserPassword",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PasswordReset"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Set a new password for a user and sign them out everywhere",
+        "tags" : [ "admin" ]
+      }
+    },
+    "/api/auth/login" : {
+      "post" : {
+        "operationId" : "login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserAccount"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Sign in with username and password",
+        "tags" : [ "auth" ]
+      }
+    },
+    "/api/auth/logout" : {
+      "post" : {
+        "operationId" : "logout",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "summary" : "Sign out",
+        "tags" : [ "auth" ]
+      }
+    },
+    "/api/auth/me" : {
+      "get" : {
+        "operationId" : "getCurrentUser",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserAccount"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The signed-in user",
+        "tags" : [ "auth" ]
+      }
+    },
+    "/api/auth/register" : {
+      "post" : {
+        "operationId" : "register",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewAccountRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserAccount"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Create one's own account and sign in; available only while local registration is on",
+        "tags" : [ "instance" ]
+      }
+    },
+    "/api/connections" : {
+      "get" : {
+        "operationId" : "listConnections",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ConnectionView"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The connections the signed-in user manages: their own and those of households they manage",
+        "tags" : [ "connections" ]
+      }
+    },
+    "/api/connections/google/start" : {
+      "post" : {
+        "operationId" : "startGoogleConnection",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StartRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StartResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Begin connecting a Google account; returns the address of Google's consent page",
+        "tags" : [ "connections" ]
+      }
+    },
+    "/api/connections/{connectionId}" : {
+      "delete" : {
+        "operationId" : "disconnect",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "connectionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Remove a connection, withdraw Hearth's access at the provider and delete everything copied from it",
+        "tags" : [ "connections" ]
+      }
+    },
+    "/api/connections/{connectionId}/calendars" : {
+      "get" : {
+        "operationId" : "listConnectionCalendars",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "connectionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ConnectionCalendar"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The calendars of a connection the user manages",
+        "tags" : [ "calendars" ]
+      }
+    },
+    "/api/connections/{connectionId}/refresh" : {
+      "post" : {
+        "operationId" : "refreshConnection",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "connectionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ConnectionCalendar"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Bring a connection's calendars and events up to date now, and return its calendars",
+        "tags" : [ "calendars" ]
+      }
+    },
+    "/api/household-search" : {
+      "get" : {
+        "operationId" : "searchHouseholds",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/HouseholdSearchResult"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Findable households with exactly this name, ignoring case",
+        "tags" : [ "households" ]
+      }
+    },
+    "/api/households" : {
+      "get" : {
+        "operationId" : "listHouseholds",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/HouseholdSummary"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The households the signed-in user belongs to",
+        "tags" : [ "households" ]
+      },
+      "post" : {
+        "operationId" : "createHousehold",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewHousehold"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HouseholdDetail"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Create a household; the creator becomes its owner",
+        "tags" : [ "households" ]
+      }
+    },
+    "/api/households/{householdId}" : {
+      "delete" : {
+        "operationId" : "deleteHousehold",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Delete a household (owner)",
+        "tags" : [ "households" ]
+      },
+      "get" : {
+        "operationId" : "getHousehold",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HouseholdDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "A household and its profiles, for its members",
+        "tags" : [ "households" ]
+      },
+      "put" : {
+        "operationId" : "updateHousehold",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HouseholdSettings"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HouseholdDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Rename a household or change whether it can be found (owner and maintainers)",
+        "tags" : [ "households" ]
+      }
+    },
+    "/api/households/{householdId}/join-requests" : {
+      "get" : {
+        "operationId" : "listJoinRequests",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/JoinRequestView"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Requests waiting for a decision (owner and maintainers)",
+        "tags" : [ "households" ]
+      },
+      "post" : {
+        "operationId" : "requestToJoin",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Ask to join a findable household",
+        "tags" : [ "households" ]
+      }
+    },
+    "/api/households/{householdId}/join-requests/{requestId}/decision" : {
+      "post" : {
+        "operationId" : "decideJoinRequest",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "requestId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Decision"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Accept or decline a request (owner and maintainers)",
+        "tags" : [ "households" ]
+      }
+    },
+    "/api/households/{householdId}/members" : {
+      "post" : {
+        "operationId" : "addMember",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ByUsername"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProfileView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Add a user by exact username (owner and maintainers)",
+        "tags" : [ "households" ]
+      }
+    },
+    "/api/households/{householdId}/profiles" : {
+      "post" : {
+        "operationId" : "createProfile",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProfileDetails"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProfileView"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Create a profile for someone without a login (owner and maintainers)",
+        "tags" : [ "households" ]
+      }
+    },
+    "/api/households/{householdId}/profiles/{profileId}" : {
+      "delete" : {
+        "operationId" : "removeProfile",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "profileId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Leave the household (own profile) or remove someone (owner and maintainers)",
+        "tags" : [ "households" ]
+      },
+      "put" : {
+        "operationId" : "updateProfile",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "profileId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProfileDetails"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProfileView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Change one's own profile, or (owner and maintainers) a profile without a login",
+        "tags" : [ "households" ]
+      }
+    },
+    "/api/households/{householdId}/profiles/{profileId}/link" : {
+      "post" : {
+        "operationId" : "linkProfile",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "profileId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ByUsername"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProfileView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Give a profile without a login to a user, by exact username (owner and maintainers)",
+        "tags" : [ "households" ]
+      }
+    },
+    "/api/households/{householdId}/profiles/{profileId}/role" : {
+      "put" : {
+        "operationId" : "setProfileRole",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "profileId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RoleChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProfileView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Appoint or remove a maintainer (owner)",
+        "tags" : [ "households" ]
+      }
+    },
+    "/api/households/{householdId}/transfer-ownership" : {
+      "post" : {
+        "operationId" : "transferOwnership",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Successor"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HouseholdDetail"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Hand the household to another member; the previous owner becomes a maintainer (owner)",
+        "tags" : [ "households" ]
+      }
+    },
+    "/api/join-requests" : {
+      "get" : {
+        "operationId" : "listOwnJoinRequests",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/MyJoinRequest"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The signed-in user's waiting requests to join",
+        "tags" : [ "households" ]
+      }
+    },
+    "/api/notifications" : {
+      "get" : {
+        "operationId" : "listNotifications",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Notification"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The signed-in user's recent notifications, newest first",
+        "tags" : [ "notifications" ]
+      }
+    },
+    "/api/notifications/read" : {
+      "post" : {
+        "operationId" : "markNotificationsRead",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Mark all of the user's notifications as read",
+        "tags" : [ "notifications" ]
+      }
+    },
+    "/api/setup" : {
+      "post" : {
+        "operationId" : "completeSetup",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SetupRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserAccount"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "First run only: create the first user, who becomes instance admin, and sign them in",
+        "tags" : [ "instance" ]
+      }
+    },
     "/api/status" : {
       "get" : {
         "operationId" : "getStatus",
@@ -24,23 +1048,520 @@
           }
         },
         "summary" : "Basic facts about this instance, readable without signing in",
-        "tags" : [ "status" ]
+        "tags" : [ "instance" ]
       }
     }
   },
   "components" : {
     "schemas" : {
+      "AdminRole" : {
+        "type" : "object",
+        "properties" : {
+          "instanceAdmin" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "instanceAdmin" ]
+      },
+      "ByUsername" : {
+        "type" : "object",
+        "properties" : {
+          "username" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "username" ]
+      },
+      "ChangePasswordRequest" : {
+        "type" : "object",
+        "properties" : {
+          "currentPassword" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "newPassword" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "currentPassword", "newPassword" ]
+      },
+      "ConnectionCalendar" : {
+        "type" : "object",
+        "properties" : {
+          "access" : {
+            "type" : "string",
+            "description" : "What the connected account may do with this calendar at the provider",
+            "enum" : [ "OWNER", "WRITER", "READER" ]
+          },
+          "colour" : {
+            "type" : "string"
+          },
+          "eventCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lastSyncedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Absent until the first copy has finished"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "primary" : {
+            "type" : "boolean"
+          },
+          "timeZone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "access", "eventCount", "id", "name", "primary" ]
+      },
+      "ConnectionView" : {
+        "type" : "object",
+        "properties" : {
+          "accountLabel" : {
+            "type" : "string",
+            "description" : "The account's address at the provider"
+          },
+          "householdId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Present when a household owns the connection"
+          },
+          "householdName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "provider" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "ACTIVE", "NEEDS_ATTENTION" ]
+          }
+        },
+        "required" : [ "accountLabel", "id", "provider", "state" ]
+      },
+      "Decision" : {
+        "type" : "object",
+        "properties" : {
+          "accept" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "accept" ]
+      },
+      "HouseholdDetail" : {
+        "type" : "object",
+        "properties" : {
+          "discoverable" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "profileId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The caller's profile"
+          },
+          "profiles" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProfileView"
+            }
+          },
+          "role" : {
+            "type" : "string",
+            "description" : "The caller's role",
+            "enum" : [ "OWNER", "MAINTAINER", "MEMBER" ]
+          }
+        },
+        "required" : [ "discoverable", "id", "name", "profileId", "profiles", "role" ]
+      },
+      "HouseholdSearchResult" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "member" : {
+            "type" : "boolean",
+            "description" : "The caller already belongs to it"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "ownerName" : {
+            "type" : "string"
+          },
+          "requested" : {
+            "type" : "boolean",
+            "description" : "The caller has a request waiting"
+          }
+        },
+        "required" : [ "id", "member", "name", "ownerName", "requested" ]
+      },
+      "HouseholdSettings" : {
+        "type" : "object",
+        "properties" : {
+          "discoverable" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "discoverable", "name" ]
+      },
+      "HouseholdSummary" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "profileId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "OWNER", "MAINTAINER", "MEMBER" ]
+          }
+        },
+        "required" : [ "id", "name", "profileId", "role" ]
+      },
       "InstanceStatus" : {
         "type" : "object",
         "properties" : {
+          "googleConfigured" : {
+            "type" : "boolean",
+            "description" : "Whether the instance admin has entered what is needed to connect Google accounts"
+          },
           "name" : {
             "type" : "string"
+          },
+          "registrationEnabled" : {
+            "type" : "boolean"
+          },
+          "setupRequired" : {
+            "type" : "boolean"
           },
           "version" : {
             "type" : "string"
           }
         },
-        "required" : [ "name", "version" ]
+        "required" : [ "googleConfigured", "name", "registrationEnabled", "setupRequired", "version" ]
+      },
+      "JoinRequestView" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "createdAt", "displayName", "id", "userId", "username" ]
+      },
+      "LoginRequest" : {
+        "type" : "object",
+        "properties" : {
+          "password" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "username" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "password", "username" ]
+      },
+      "MyJoinRequest" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "householdId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "householdName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "createdAt", "householdId", "householdName", "id" ]
+      },
+      "NewAccountRequest" : {
+        "type" : "object",
+        "properties" : {
+          "displayName" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 2147483647,
+            "minLength" : 8
+          },
+          "username" : {
+            "type" : "string",
+            "pattern" : "^[A-Za-z0-9][A-Za-z0-9._-]{2,31}$"
+          }
+        },
+        "required" : [ "password", "username" ]
+      },
+      "NewHousehold" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "Notification" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "read" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "createdAt", "id", "message", "read" ]
+      },
+      "PasswordReset" : {
+        "type" : "object",
+        "properties" : {
+          "newPassword" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "newPassword" ]
+      },
+      "ProfileDetails" : {
+        "type" : "object",
+        "properties" : {
+          "avatar" : {
+            "type" : "string",
+            "description" : "A short text such as an emoji; empty for none",
+            "maxLength" : 8,
+            "minLength" : 0
+          },
+          "colour" : {
+            "type" : "string",
+            "description" : "Absent picks or keeps a colour",
+            "pattern" : "^#[0-9a-fA-F]{6}$"
+          },
+          "displayName" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "displayName" ]
+      },
+      "ProfileView" : {
+        "type" : "object",
+        "properties" : {
+          "avatar" : {
+            "type" : "string"
+          },
+          "colour" : {
+            "type" : "string"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "OWNER", "MAINTAINER", "MEMBER" ]
+          },
+          "userId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Absent for a profile without a login"
+          },
+          "username" : {
+            "type" : "string",
+            "description" : "Absent for a profile without a login"
+          }
+        },
+        "required" : [ "colour", "displayName", "id", "role" ]
+      },
+      "RoleChange" : {
+        "type" : "object",
+        "properties" : {
+          "role" : {
+            "type" : "string",
+            "enum" : [ "OWNER", "MAINTAINER", "MEMBER" ]
+          }
+        },
+        "required" : [ "role" ]
+      },
+      "SettingsUpdate" : {
+        "type" : "object",
+        "properties" : {
+          "baseUrl" : {
+            "type" : "string",
+            "description" : "Empty clears the saved address"
+          },
+          "googleClientId" : {
+            "type" : "string",
+            "description" : "Empty clears it"
+          },
+          "googleClientSecret" : {
+            "type" : "string",
+            "description" : "Absent keeps the stored secret; empty clears it"
+          },
+          "registrationEnabled" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "registrationEnabled" ]
+      },
+      "SettingsView" : {
+        "type" : "object",
+        "properties" : {
+          "baseUrl" : {
+            "type" : "string",
+            "description" : "The saved public address, absent until one is saved or supplied at deployment"
+          },
+          "detectedBaseUrl" : {
+            "type" : "string",
+            "description" : "The address this request arrived at, for pre-filling and for warning on a mismatch"
+          },
+          "googleClientId" : {
+            "type" : "string"
+          },
+          "googleClientSecretSet" : {
+            "type" : "boolean",
+            "description" : "Whether a client secret is stored; the secret itself is never returned"
+          },
+          "registrationEnabled" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "detectedBaseUrl", "googleClientSecretSet", "registrationEnabled" ]
+      },
+      "SetupRequest" : {
+        "type" : "object",
+        "properties" : {
+          "account" : {
+            "$ref" : "#/components/schemas/NewAccountRequest"
+          },
+          "setupCode" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "setupCode" ]
+      },
+      "StartRequest" : {
+        "type" : "object",
+        "properties" : {
+          "householdId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "Connect on behalf of this household (owner and maintainers); absent connects for oneself"
+          }
+        }
+      },
+      "StartResponse" : {
+        "type" : "object",
+        "properties" : {
+          "authorizationUrl" : {
+            "type" : "string",
+            "description" : "Send the browser here to ask for consent"
+          }
+        },
+        "required" : [ "authorizationUrl" ]
+      },
+      "Successor" : {
+        "type" : "object",
+        "properties" : {
+          "profileId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "profileId" ]
+      },
+      "UserAccount" : {
+        "type" : "object",
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "instanceAdmin" : {
+            "type" : "boolean"
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName", "id", "instanceAdmin", "username" ]
       }
     }
   }

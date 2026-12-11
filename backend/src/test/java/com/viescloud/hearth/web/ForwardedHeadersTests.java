@@ -32,7 +32,7 @@ final class ForwardedHeadersTests {
 	@RestController
 	static class EchoController {
 
-		@GetMapping("/api/test/echo-url")
+		@GetMapping("/test/echo-url")
 		String echo(HttpServletRequest request) {
 			return request.getRequestURL() + " from " + request.getRemoteAddr();
 		}
@@ -40,7 +40,7 @@ final class ForwardedHeadersTests {
 	}
 
 	static String echoWithForwardedHeaders(int port) throws Exception {
-		HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/test/echo-url"))
+		HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/test/echo-url"))
 			.header("X-Forwarded-Proto", "https")
 			.header("X-Forwarded-Host", "hearth.example.org")
 			.header("X-Forwarded-Port", "443")
@@ -63,7 +63,7 @@ class ForwardedHeadersFromTrustedProxyTests {
 	@Test
 	void forwardedHeadersAreApplied() throws Exception {
 		assertThat(ForwardedHeadersTests.echoWithForwardedHeaders(this.port))
-			.isEqualTo("https://hearth.example.org/api/test/echo-url from 203.0.113.7");
+			.isEqualTo("https://hearth.example.org/test/echo-url from 203.0.113.7");
 	}
 
 }
@@ -79,7 +79,7 @@ class ForwardedHeadersFromUntrustedClientTests {
 	@Test
 	void forwardedHeadersAreIgnored() throws Exception {
 		assertThat(ForwardedHeadersTests.echoWithForwardedHeaders(this.port))
-			.startsWith("http://localhost:" + this.port + "/api/test/echo-url")
+			.startsWith("http://localhost:" + this.port + "/test/echo-url")
 			.doesNotContain("203.0.113.7");
 	}
 

@@ -24,12 +24,22 @@ services:
       HEARTH_DB_NAME: hearth
       HEARTH_DB_USER: hearth
       HEARTH_DB_PASSWORD: ${HEARTH_DB_PASSWORD:-change-me}
+      # --- Encryption (required)
+      # Encrypts stored Google tokens and the Google client secret. Generate once with
+      # `openssl rand -base64 32` and keep it: if it changes, everyone has to reconnect.
+      HEARTH_ENCRYPTION_KEY: ${HEARTH_ENCRYPTION_KEY:?set HEARTH_ENCRYPTION_KEY}
       # --- Reverse proxy
       # Regular expression of proxy addresses whose X-Forwarded-* headers are believed.
       # Default: private and loopback ranges. Narrow it to your proxy's address if you can.
       # HEARTH_TRUSTED_PROXIES: 172\.20\.0\.2
       # --- Other
       # HEARTH_PORT: "8080"
+      # How often connected calendars are refreshed (ISO-8601 duration).
+      # HEARTH_SYNC_INTERVAL: PT5M
+      # One-time code for the first-run wizard; generated and logged when not set.
+      # HEARTH_SETUP_CODE: ""
+      # Initial public address, until an instance admin saves one.
+      # HEARTH_BASE_URL: https://hearth.example.org
 
   # Bundled database. If you already run PostgreSQL, delete this service, the "depends_on"
   # block above and the volume below, and point the HEARTH_DB_* variables at your server.

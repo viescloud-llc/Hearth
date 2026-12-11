@@ -25,6 +25,7 @@ Requirements: Java 21, Node 24, Docker.
 
 ```sh
 docker compose -f docker-compose.dev.yml up -d   # PostgreSQL on localhost:5432
+export HEARTH_ENCRYPTION_KEY=...                 # once: openssl rand -base64 32, then keep using the same value
 cd backend && ./mvnw spring-boot:run             # API on http://localhost:8080
 cd frontend && npm install && npm start          # UI on http://localhost:4200, /api proxied to the backend
 ```
@@ -67,6 +68,14 @@ docker compose up -d
 | `HEARTH_DB_USER` | `hearth` | Database user |
 | `HEARTH_DB_PASSWORD` | `hearth` | Database password |
 | `HEARTH_PORT` | `8080` | Port Hearth listens on |
+| `HEARTH_ENCRYPTION_KEY` | none, required | Encrypts stored Google tokens and the Google client secret. 32 random bytes in base64 (`openssl rand -base64 32`). Set once and keep |
+| `HEARTH_SYNC_INTERVAL` | `PT5M` | How often connected calendars are refreshed |
+| `HEARTH_SETUP_CODE` | generated and logged | One-time code the first-run wizard asks for |
+| `HEARTH_BASE_URL` | none | Initial public address, until an instance admin saves one |
 | `HEARTH_TRUSTED_PROXIES` | private and loopback ranges | Regular expression of proxy addresses whose `X-Forwarded-*` headers are believed |
+
+On first start Hearth has no users: open the web page and complete the setup wizard, using the setup code printed in the server log (or the one you set). The account it creates is the instance admin.
+
+Connecting Google accounts needs a one-time setup by the instance admin: see [docs/google-setup.md](docs/google-setup.md).
 
 Hearth expects an HTTPS reverse proxy in front of it; see [deploy/nginx/hearth.conf](deploy/nginx/hearth.conf). Health is reported at `/actuator/health`.

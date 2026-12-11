@@ -81,6 +81,8 @@ The instance admin is an ordinary user with one extra role. There may be several
 | Google OAuth client ID and secret | Credentials of the instance's own Google Cloud project |
 | Local registration | On or off |
 
+Setting up the Google Cloud project is described in [google-setup.md](google-setup.md).
+
 The UI pre-fills the base URL from the address in use and warns when the two differ. Links are never built from an unvalidated request host.
 
 The instance admin can also create local users directly and reset a user's password.

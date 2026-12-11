@@ -1,5 +1,7 @@
 package com.viescloud.hearth;
 
+import java.time.Duration;
+
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -16,7 +18,8 @@ public class TestcontainersConfiguration {
 
 	/** One container for the whole test run, however many application contexts are started. */
 	private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(
-			DockerImageName.parse("postgres:17-alpine"));
+			DockerImageName.parse("postgres:17-alpine"))
+		.withStartupTimeout(Duration.ofMinutes(5));
 
 	@Bean
 	@ServiceConnection
