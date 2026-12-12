@@ -4,8 +4,9 @@ import java.io.IOException;
 import java.util.List;
 
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.io.ClassPathResource;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
+import org.springframework.core.io.ResourceLoader;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.resource.PathResourceResolver;
@@ -17,7 +18,16 @@ import org.springframework.web.servlet.resource.PathResourceResolver;
 @Configuration(proxyBeanMethods = false)
 class FrontendConfiguration implements WebMvcConfigurer {
 
-	private static final String STATIC_LOCATION = "classpath:/static/";
+	/** Where the built frontend is: inside the application, unless development points at a build folder. */
+	private final String location;
+
+	private final ResourceLoader resources;
+
+	FrontendConfiguration(@Value("${hearth.frontend.location:classpath:/static/}") String location,
+			ResourceLoader resources) {
+		this.location = location.endsWith("/") ? location : location + "/";
+		this.resources = resources;
+	}
 
 	/** Path prefixes owned by the backend; a miss under these is a real 404. */
 	private static final List<String> BACKEND_PREFIXES = List.of("api/", "actuator/");
@@ -25,14 +35,18 @@ class FrontendConfiguration implements WebMvcConfigurer {
 	@Override
 	public void addResourceHandlers(ResourceHandlerRegistry registry) {
 		registry.addResourceHandler("/**")
-			.addResourceLocations(STATIC_LOCATION)
+			.addResourceLocations(this.location)
 			.resourceChain(true)
-			.addResolver(new EntryPageFallbackResolver());
+			.addResolver(new EntryPageFallbackResolver(this.resources.getResource(this.location + "index.html")));
 	}
 
 	static final class EntryPageFallbackResolver extends PathResourceResolver {
 
-		private final Resource entryPage = new ClassPathResource("static/index.html");
+		private final Resource entryPage;
+
+		EntryPageFallbackResolver(Resource entryPage) {
+			this.entryPage = entryPage;
+		}
 
 		@Override
 		protected Resource getResource(String resourcePath, Resource location) throws IOException {

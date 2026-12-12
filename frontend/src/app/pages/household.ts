@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { Api } from '../api/api';
 import { addMember } from '../api/fn/households/add-member';
@@ -10,17 +10,30 @@ import { decideJoinRequest } from '../api/fn/households/decide-join-request';
 import { deleteHousehold } from '../api/fn/households/delete-household';
 import { getHousehold } from '../api/fn/households/get-household';
 import { linkProfile } from '../api/fn/households/link-profile';
+import { approveKioskDevice } from '../api/fn/kiosk-management/approve-kiosk-device';
+import { createKioskLink } from '../api/fn/kiosk-management/create-kiosk-link';
+import { listKioskLinks } from '../api/fn/kiosk-management/list-kiosk-links';
+import { revokeKioskDevice } from '../api/fn/kiosk-management/revoke-kiosk-device';
+import { revokeKioskLink } from '../api/fn/kiosk-management/revoke-kiosk-link';
+import { listHouseholdCalendars } from '../api/fn/sharing/list-household-calendars';
+import { HouseholdCalendar } from '../api/models/household-calendar';
 import { listJoinRequests } from '../api/fn/households/list-join-requests';
 import { removeProfile } from '../api/fn/households/remove-profile';
+import { removeProfilePin } from '../api/fn/households/remove-profile-pin';
+import { setKioskUnlock } from '../api/fn/households/set-kiosk-unlock';
+import { setProfilePin } from '../api/fn/households/set-profile-pin';
 import { setProfileRole } from '../api/fn/households/set-profile-role';
 import { transferOwnership } from '../api/fn/households/transfer-ownership';
 import { updateHousehold } from '../api/fn/households/update-household';
 import { updateProfile } from '../api/fn/households/update-profile';
 import { HouseholdDetail } from '../api/models/household-detail';
 import { JoinRequestView } from '../api/models/join-request-view';
+import { KioskDevice } from '../api/models/kiosk-device';
+import { KioskLink } from '../api/models/kiosk-link';
 import { ProfileView } from '../api/models/profile-view';
 import { HouseholdsStore } from '../core/households-store';
 import { problemMessage } from '../core/problem';
+import { WhenPipe } from '../core/when.pipe';
 
 const ROLE_NAMES = { OWNER: 'Owner', MAINTAINER: 'Maintainer', MEMBER: 'Member' } as const;
 
@@ -32,7 +45,7 @@ type Editing = { id: string | null; displayName: string; colour: string; avatar:
 /** One household: its people, and the management the viewer's role allows. */
 @Component({
   selector: 'app-household',
-  imports: [FormsModule, NgTemplateOutlet],
+  imports: [FormsModule, NgTemplateOutlet, RouterLink, WhenPipe],
   styles: `
     .person {
       display: flex;
@@ -49,6 +62,35 @@ type Editing = { id: string | null; displayName: string; colour: string; avatar:
       border-radius: 50%;
       color: #fff;
       font-weight: 700;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 0.75rem;
+      height: 0.75rem;
+      margin-right: 0.5rem;
+      border-radius: 50%;
+    }
+
+    .devices {
+      flex-basis: 100%;
+      margin: 0;
+      padding: 0 0 0 var(--hearth-space-2);
+      list-style: none;
+    }
+
+    .devices li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: var(--hearth-space-1);
+      padding: 0.25rem 0;
+    }
+
+    .link {
+      word-break: break-all;
+      user-select: all;
     }
 
     .panel {
@@ -85,6 +127,7 @@ type Editing = { id: string | null; displayName: string; colour: string; avatar:
         @if (notice(); as message) {
           <p class="message ok" role="status">{{ message }}</p>
         }
+        <p><a class="button" [routerLink]="['/households', home.id, 'calendar']">Open the family calendar</a></p>
 
         <h2>People</h2>
         <ul class="rows">
@@ -105,6 +148,7 @@ type Editing = { id: string | null; displayName: string; colour: string; avatar:
               <span class="actions">
                 @if (canEdit(profile)) {
                   <button type="button" class="button secondary" (click)="startEdit(profile)">Edit</button>
+                  <button type="button" class="button secondary" (click)="pinFor.set(profile.id); newPin = ''">Kiosk PIN</button>
                 }
                 @if (manages() && !profile.userId) {
                   <button type="button" class="button secondary" (click)="linking.set(profile.id); username = ''">Link to a user</button>
@@ -129,6 +173,41 @@ type Editing = { id: string | null; displayName: string; colour: string; avatar:
                   <button class="button" type="submit">Save</button>
                   <button class="button secondary" type="button" (click)="editing.set(null)">Cancel</button>
                 </form>
+              }
+              @if (pinFor() === profile.id) {
+                <div class="panel">
+                  <p class="muted">
+                    A PIN of 4 to 8 digits, asked for when {{ profile.id === home.profileId ? 'you pick your' : 'this' }} profile
+                    {{ profile.id === home.profileId ? '' : 'is picked' }} on a kiosk screen. It is separate from any password.
+                    {{ profile.hasPin ? 'A PIN is set.' : 'No PIN is set, so picking the profile is enough.' }}
+                  </p>
+                  @if (profile.pinLocked) {
+                    <p class="message warning">
+                      This PIN stopped working after too many wrong attempts. Setting a new one here makes it work again.
+                    </p>
+                  }
+                  <form (ngSubmit)="savePin(profile)">
+                    <label class="field">
+                      <span>{{ profile.hasPin ? 'New PIN' : 'PIN' }}</span>
+                      <input type="password" name="newPin" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" required [(ngModel)]="newPin" />
+                    </label>
+                    <button class="button" type="submit">{{ profile.hasPin ? 'Change PIN' : 'Set PIN' }}</button>
+                    @if (profile.hasPin) {
+                      <button class="button danger" type="button" (click)="removePin(profile)">Remove PIN</button>
+                    }
+                    <button class="button secondary" type="button" (click)="pinFor.set(null)">Close</button>
+                  </form>
+                  @if (profile.id === home.profileId && profile.hasPin) {
+                    <label class="field inline">
+                      <input type="checkbox" name="kioskUnlock" [checked]="profile.kioskUnlock" (change)="setUnlock(profile, $any($event.target).checked)" />
+                      <span>Let my PIN also show my own, unshared calendars on this household's kiosk screens</span>
+                    </label>
+                    <p class="muted">
+                      Off by default. When on, your PIN on a paired screen shows and edits your own calendars for a short
+                      while. It never reaches connections, sharing, passwords or household settings.
+                    </p>
+                  }
+                </div>
               }
               @if (linking() === profile.id) {
                 <form class="panel" (ngSubmit)="link(profile)">
@@ -161,6 +240,29 @@ type Editing = { id: string | null; displayName: string; colour: string; avatar:
             </li>
           }
         </ul>
+
+        <h2>Shared calendars</h2>
+        @if (calendars().length === 0) {
+          <p class="muted">Nothing is shared with this household yet.</p>
+        }
+        <ul class="rows">
+          @for (calendar of calendars(); track calendar.id) {
+            <li class="row">
+              <span>
+                <span class="dot" [style.background]="calendar.colour ?? 'var(--hearth-color-border)'"></span>
+                <strong>{{ calendar.name }}</strong>
+                @if (profileName(calendar.taggedProfileId); as about) {
+                  <span class="muted"> · about {{ about }}</span>
+                }
+              </span>
+              <span class="muted">
+                {{ calendar.householdOwned ? "the household's own" : 'shared by ' + (profileName(calendar.sharedByProfileId) ?? 'a member') }}
+                · {{ calendar.permission === 'WRITE' ? 'everyone can change it' : 'view only' }}
+              </span>
+            </li>
+          }
+        </ul>
+        <p class="muted">Share your own calendars, or connect an account for the household, on the <a routerLink="/connections">Connections</a> page.</p>
 
         @if (manages()) {
           @if (requests().length > 0) {
@@ -199,6 +301,78 @@ type Editing = { id: string | null; displayName: string; colour: string; avatar:
           } @else {
             <button type="button" class="button secondary" (click)="startCreate()">New profile</button>
           }
+
+          <h2>Kiosk screens</h2>
+          <p class="muted">
+            A kiosk link pairs a shared screen, such as a tablet in the kitchen, with the family calendar. Nobody signs
+            in on the screen.
+          </p>
+          @if (newLink(); as created) {
+            <div class="message ok" role="status">
+              <p>
+                Open this address on the screen to pair it. It is shown only now; whoever has it can pair a screen, so
+                treat it like a password.
+              </p>
+              <p><code class="link">{{ created }}</code></p>
+              <button type="button" class="button secondary" (click)="newLink.set(null)">Done</button>
+            </div>
+          }
+          <ul class="rows">
+            @for (link of links(); track link.id) {
+              <li class="row">
+                <span>
+                  <strong>{{ link.name }}</strong>
+                  <span class="muted"> · {{ link.permission === 'WRITE' ? 'can view and change' : 'view only' }}</span>
+                </span>
+                <span class="actions">
+                  <button type="button" class="button danger" (click)="confirming.set('link:' + link.id)">Revoke link</button>
+                </span>
+                @if (confirming() === 'link:' + link.id) {
+                  <div class="panel">
+                    <p>Revoke the link "{{ link.name }}"? Every screen paired through it stops showing the calendar.</p>
+                    <button class="button danger" type="button" (click)="revokeLink(link)">Yes, revoke</button>
+                    <button class="button secondary" type="button" (click)="confirming.set(null)">Cancel</button>
+                  </div>
+                }
+                <ul class="devices">
+                  @for (device of link.devices; track device.id) {
+                    <li>
+                      <span>
+                        {{ device.name }}
+                        <span class="muted">
+                          · {{ device.state === 'PENDING' ? 'waiting for approval' : device.lastSeenAt ? 'last seen ' + (device.lastSeenAt | when: 'dateTime') : 'paired' }}
+                        </span>
+                      </span>
+                      <span class="actions">
+                        @if (device.state === 'PENDING') {
+                          <button type="button" class="button" (click)="approveDevice(device)">Approve</button>
+                        }
+                        <button type="button" class="button secondary" (click)="revokeDevice(device)">
+                          {{ device.state === 'PENDING' ? 'Refuse' : 'Remove screen' }}
+                        </button>
+                      </span>
+                    </li>
+                  } @empty {
+                    <li class="muted">No screen has used this link yet.</li>
+                  }
+                </ul>
+              </li>
+            }
+          </ul>
+          <form (ngSubmit)="createLink()">
+            <label class="field">
+              <span>Name for a new link</span>
+              <input type="text" name="linkName" maxlength="60" placeholder="Kitchen" required [(ngModel)]="linkName" />
+            </label>
+            <label class="field">
+              <span>The screen may</span>
+              <select name="linkPermission" [(ngModel)]="linkPermission">
+                <option value="READ">View the calendar</option>
+                <option value="WRITE">View and change the calendar</option>
+              </select>
+            </label>
+            <button class="button" type="submit">Create kiosk link</button>
+          </form>
 
           <h2>Household settings</h2>
           <form (ngSubmit)="saveSettings()">
@@ -264,6 +438,12 @@ export class Household {
 
   protected readonly household = signal<HouseholdDetail | null>(null);
   protected readonly requests = signal<JoinRequestView[]>([]);
+  protected readonly calendars = signal<HouseholdCalendar[]>([]);
+  protected readonly links = signal<KioskLink[]>([]);
+  /** The full address of a link just created; it cannot be shown again later. */
+  protected readonly newLink = signal<string | null>(null);
+  protected linkName = '';
+  protected linkPermission: 'READ' | 'WRITE' = 'READ';
   protected readonly problem = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
 
@@ -272,6 +452,9 @@ export class Household {
 
   protected readonly editing = signal<Editing | null>(null);
   protected readonly linking = signal<string | null>(null);
+  /** The profile whose kiosk PIN panel is open. */
+  protected readonly pinFor = signal<string | null>(null);
+  protected newPin = '';
   protected readonly confirming = signal<string | null>(null);
   protected username = '';
   protected addUsername = '';
@@ -284,6 +467,10 @@ export class Household {
       this.household.set(null);
       void this.attempt(async () => undefined);
     });
+  }
+
+  protected profileName(profileId: string | undefined | null): string | undefined {
+    return this.household()?.profiles.find((profile) => profile.id === profileId)?.displayName;
   }
 
   protected canEdit(profile: ProfileView): boolean {
@@ -379,6 +566,58 @@ export class Household {
     });
   }
 
+  protected savePin(profile: ProfileView): Promise<void> {
+    return this.attempt(async () => {
+      await this.api.invoke(setProfilePin, { householdId: this.id(), profileId: profile.id, body: { pin: this.newPin } });
+      this.newPin = '';
+      this.notice.set(`The kiosk PIN for ${profile.displayName} is set.`);
+    });
+  }
+
+  protected removePin(profile: ProfileView): Promise<void> {
+    return this.attempt(async () => {
+      await this.api.invoke(removeProfilePin, { householdId: this.id(), profileId: profile.id });
+      this.notice.set(`The kiosk PIN for ${profile.displayName} was removed.`);
+    });
+  }
+
+  protected setUnlock(profile: ProfileView, enabled: boolean): Promise<void> {
+    return this.attempt(async () => {
+      await this.api.invoke(setKioskUnlock, { householdId: this.id(), profileId: profile.id, body: { enabled } });
+    });
+  }
+
+  protected createLink(): Promise<void> {
+    return this.attempt(async () => {
+      const created = await this.api.invoke(createKioskLink, {
+        householdId: this.id(),
+        body: { name: this.linkName, permission: this.linkPermission },
+      });
+      // Built from the address in use, so it works however this instance is reached.
+      this.newLink.set(`${window.location.origin}/k/${created.token}`);
+      this.linkName = '';
+    });
+  }
+
+  protected revokeLink(link: KioskLink): Promise<void> {
+    return this.attempt(async () => {
+      await this.api.invoke(revokeKioskLink, { householdId: this.id(), linkId: link.id });
+      this.confirming.set(null);
+    });
+  }
+
+  protected approveDevice(device: KioskDevice): Promise<void> {
+    return this.attempt(async () => {
+      await this.api.invoke(approveKioskDevice, { householdId: this.id(), deviceId: device.id });
+    });
+  }
+
+  protected revokeDevice(device: KioskDevice): Promise<void> {
+    return this.attempt(async () => {
+      await this.api.invoke(revokeKioskDevice, { householdId: this.id(), deviceId: device.id });
+    });
+  }
+
   protected deleteHousehold(): Promise<void> {
     return this.attempt(async () => {
       await this.api.invoke(deleteHousehold, { householdId: this.id() });
@@ -409,6 +648,8 @@ export class Household {
       this.name = home.name;
       this.discoverable = home.discoverable;
       this.requests.set(home.role === 'MEMBER' ? [] : await this.api.invoke(listJoinRequests, { householdId: this.id() }));
+      this.calendars.set(await this.api.invoke(listHouseholdCalendars, { householdId: this.id() }));
+      this.links.set(home.role === 'MEMBER' ? [] : await this.api.invoke(listKioskLinks, { householdId: this.id() }));
       await this.store.refresh();
     } catch (error) {
       this.household.set(null);

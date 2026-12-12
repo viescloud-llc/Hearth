@@ -46,6 +46,10 @@
 .content {
   flex: 1;
   padding: var(--hearth-space-3) var(--hearth-space-2);
+
+  &.bare {
+    padding: 0;
+  }
 }
 
 .switcher select {

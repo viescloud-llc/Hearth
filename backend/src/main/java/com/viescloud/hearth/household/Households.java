@@ -41,8 +41,11 @@ public class Households {
 
 	private final ApplicationEventPublisher events;
 
+	private final ProfilePins pins;
+
 	Households(HouseholdRepository households, ProfileRepository profiles, JoinRequestRepository joinRequests,
-			Users users, Notifications notifications, ApplicationEventPublisher events) {
+			Users users, Notifications notifications, ApplicationEventPublisher events, ProfilePins pins) {
+		this.pins = pins;
 		this.households = households;
 		this.profiles = profiles;
 		this.joinRequests = joinRequests;
@@ -95,6 +98,32 @@ public class Households {
 			.filter(profile -> !profile.isStandalone() && profile.getRole().canManage())
 			.map(Profile::getUserId)
 			.toList();
+	}
+
+	/** A profile as other modules may show it. */
+	public record ProfileSummary(UUID id, UUID householdId, UUID userId, String displayName, String colour,
+			String avatar) {
+	}
+
+	@Transactional(readOnly = true)
+	public Optional<ProfileSummary> profile(UUID profileId) {
+		return this.profiles.findById(profileId)
+			.map(profile -> new ProfileSummary(profile.getId(), profile.getHouseholdId(), profile.getUserId(), profile.getDisplayName(),
+					profile.getColour(), profile.getAvatar()));
+	}
+
+	@Transactional(readOnly = true)
+	public List<ProfileSummary> profilesOf(UUID householdId) {
+		return this.profiles.findByHouseholdIdOrderByCreatedAt(householdId)
+			.stream()
+			.map(profile -> new ProfileSummary(profile.getId(), profile.getHouseholdId(), profile.getUserId(), profile.getDisplayName(),
+					profile.getColour(), profile.getAvatar()))
+			.toList();
+	}
+
+	@Transactional(readOnly = true)
+	public boolean hasProfile(UUID householdId, UUID profileId) {
+		return this.profiles.findByIdAndHouseholdId(profileId, householdId).isPresent();
 	}
 
 	@Transactional(readOnly = true)
@@ -395,8 +424,9 @@ public class Households {
 	private ProfileView view(Profile profile) {
 		String username = profile.isStandalone() ? null
 				: this.users.find(profile.getUserId()).map(UserAccount::username).orElse(null);
+		ProfilePins.Status pin = this.pins.status(profile.getId());
 		return new ProfileView(profile.getId(), profile.getDisplayName(), profile.getColour(), profile.getAvatar(),
-				profile.getRole(), profile.getUserId(), username);
+				profile.getRole(), profile.getUserId(), username, pin.hasPin(), pin.locked(), pin.kioskUnlock());
 	}
 
 	private static String blankToNull(String value) {

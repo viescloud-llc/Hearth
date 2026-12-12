@@ -10,6 +10,7 @@ import com.viescloud.hearth.connection.Connections;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
@@ -93,6 +94,116 @@ class GoogleCalendarProvider implements CalendarProvider {
 		}
 		List<ProviderEvent> events = items(page).stream().map(this::event).toList();
 		return new EventPage(events, text(page, "nextPageToken"), text(page, "nextSyncToken"));
+	}
+
+	@Override
+	public ProviderEvent insertEvent(String accessToken, String providerCalendarId, EventDraft draft) {
+		return write(() -> this.http.post()
+			.uri(eventsUri(providerCalendarId, null))
+			.headers(headers -> headers.setBearerAuth(accessToken))
+			.contentType(MediaType.APPLICATION_JSON)
+			.body(body(draft))
+			.retrieve()
+			.body(JSON));
+	}
+
+	@Override
+	public ProviderEvent patchEvent(String accessToken, String providerCalendarId, String providerEventId,
+			EventDraft draft, String expectedEtag) {
+		return write(() -> this.http.patch()
+			.uri(eventsUri(providerCalendarId, providerEventId))
+			.headers(headers -> {
+				headers.setBearerAuth(accessToken);
+				if (expectedEtag != null) {
+					headers.setIfMatch(expectedEtag);
+				}
+			})
+			.contentType(MediaType.APPLICATION_JSON)
+			.body(body(draft))
+			.retrieve()
+			.body(JSON));
+	}
+
+	@Override
+	public void deleteEvent(String accessToken, String providerCalendarId, String providerEventId,
+			String expectedEtag) {
+		write(() -> {
+			this.http.delete().uri(eventsUri(providerCalendarId, providerEventId)).headers(headers -> {
+				headers.setBearerAuth(accessToken);
+				if (expectedEtag != null) {
+					headers.setIfMatch(expectedEtag);
+				}
+			}).retrieve().toBodilessEntity();
+			return null;
+		});
+	}
+
+	private java.net.URI eventsUri(String providerCalendarId, String providerEventId) {
+		String path = (providerEventId != null) ? "/calendars/{calendarId}/events/{eventId}"
+				: "/calendars/{calendarId}/events";
+		Map<String, Object> variables = new java.util.HashMap<>();
+		variables.put("calendarId", providerCalendarId);
+		variables.put("eventId", providerEventId);
+		return UriComponentsBuilder.fromUriString(this.api + path).uriVariables(variables).encode().build().toUri();
+	}
+
+	/** Runs a change and translates Google's refusals into the boundary's own terms. */
+	private ProviderEvent write(java.util.function.Supplier<Map<String, Object>> call) {
+		try {
+			Map<String, Object> result = call.get();
+			return (result != null) ? event(result) : null;
+		}
+		catch (HttpClientErrorException ex) {
+			HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
+			if (status == HttpStatus.UNAUTHORIZED) {
+				throw new AccessRejectedException();
+			}
+			if (status == HttpStatus.PRECONDITION_FAILED) {
+				throw new EventChangedException();
+			}
+			if (status == HttpStatus.NOT_FOUND || status == HttpStatus.GONE) {
+				throw new EventGoneException();
+			}
+			if (status == HttpStatus.FORBIDDEN) {
+				throw new WriteRefusedException();
+			}
+			throw ex;
+		}
+	}
+
+	private static Map<String, Object> body(EventDraft draft) {
+		Map<String, Object> body = new java.util.LinkedHashMap<>();
+		body.put("summary", (draft.summary() != null) ? draft.summary() : "");
+		body.put("description", (draft.description() != null) ? draft.description() : "");
+		body.put("location", (draft.location() != null) ? draft.location() : "");
+		if (draft.start() != null) {
+			body.put("start", time(draft.start()));
+			body.put("end", time(draft.end()));
+		}
+		if (draft.recurrence() != null) {
+			body.put("recurrence", List.of(draft.recurrence().split("\\R")));
+		}
+		return body;
+	}
+
+	/**
+	 * Both forms are always sent, one of them empty, so that turning an all-day event into a timed
+	 * one (or back) replaces the old form instead of leaving both.
+	 */
+	private static Map<String, Object> time(EventTime time) {
+		Map<String, Object> value = new java.util.LinkedHashMap<>();
+		if (time.allDay()) {
+			value.put("date", time.date().toString());
+			value.put("dateTime", null);
+			value.put("timeZone", null);
+		}
+		else {
+			java.time.ZoneId zone = java.time.ZoneId.of(time.timeZone());
+			value.put("date", null);
+			value.put("dateTime", time.instant().atZone(zone).toOffsetDateTime().toString());
+			value.put("timeZone", time.timeZone());
+		}
+		return value;
 	}
 
 	private ProviderEvent event(Map<String, Object> item) {

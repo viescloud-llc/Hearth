@@ -1,0 +1,94 @@
+:host {
+  display: block;
+  max-width: 96rem;
+  margin: 0 auto;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hearth-space-1);
+
+  h1 {
+    margin: 0 0 var(--hearth-space-1);
+    font-size: 1.5rem;
+  }
+}
+
+/*
+ * The "standard" layout template, one arrangement per screen class:
+ *   desktop  settings beside the calendar
+ *   tablet   settings above the calendar, opened on request
+ *   phone    the same, with the widget's own compact controls
+ */
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hearth-space-2);
+  align-items: start;
+}
+
+.settings {
+  display: none;
+  padding: var(--hearth-space-2);
+  border: 1px solid var(--hearth-color-border);
+  border-radius: var(--hearth-radius);
+  background: var(--hearth-color-surface-raised);
+
+  &.open {
+    display: block;
+  }
+}
+
+fieldset {
+  margin: 0 0 var(--hearth-space-2);
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  color: var(--hearth-color-text-muted);
+  font-size: 0.8125rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--hearth-touch-target);
+  cursor: pointer;
+
+  input {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}
+
+.dot {
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+}
+
+.name {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .board:has(.settings) {
+    grid-template-columns: 17rem minmax(0, 1fr);
+  }
+
+  .settings {
+    display: block;
+  }
+
+  .settings-toggle {
+    display: none;
+  }
+}

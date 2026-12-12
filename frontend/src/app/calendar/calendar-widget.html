@@ -1,0 +1,138 @@
+<div class="toolbar">
+  <div class="group">
+    <button type="button" class="button secondary" (click)="goToday()">Today</button>
+    <button type="button" class="button secondary icon" aria-label="Earlier" (click)="move(-1)">‹</button>
+    <button type="button" class="button secondary icon" aria-label="Later" (click)="move(1)">›</button>
+  </div>
+  <h2 class="title" aria-live="polite">{{ title() }}</h2>
+  <div class="group">
+    @for (option of displays; track option.id) {
+      <button type="button" class="button" [class.secondary]="display() !== option.id" [attr.aria-pressed]="display() === option.id" (click)="show(option.id)">
+        {{ option.label }}
+      </button>
+    }
+    @if (canCreate()) {
+      <button type="button" class="button" (click)="newEvent()">New event</button>
+    }
+  </div>
+</div>
+
+@if (legend().length > 1) {
+  <div class="legend" role="group" aria-label="Show or hide">
+    @for (entry of legend(); track entry.key) {
+      <button type="button" class="chip" [class.off]="hidden().has(entry.key)" [attr.aria-pressed]="!hidden().has(entry.key)" (click)="toggle(entry.key)">
+        <span class="dot" [style.background]="entry.colour"></span>{{ entry.label }}
+      </button>
+    }
+  </div>
+}
+
+<div class="body" [class.loading]="loading()" [attr.aria-busy]="loading()">
+  @switch (display()) {
+    @case ('month') {
+      <div class="month">
+        <div class="weekdays">
+          @for (day of weeks()[0]; track day.getTime()) {
+            <span>{{ day | when: 'weekday' }}</span>
+          }
+        </div>
+        @for (week of weeks(); track week[0].getTime()) {
+          <div class="week">
+            @for (day of week; track day.getTime()) {
+              <div class="cell" [class.other]="!inMonth(day)" [class.today]="isToday(day)">
+                <button type="button" class="day-number" [attr.aria-label]="'Show ' + (day | when: 'full')" (click)="openDay(day)">
+                  {{ day | when: 'day' }}
+                </button>
+                @let events = dayEvents(day);
+                @for (event of events.slice(0, maxCellEvents); track event.occurrence.calendarId + event.occurrence.id) {
+                  <button type="button" class="event" [class.read-only]="event.readOnly" [class.tentative]="event.occurrence.tentative"
+                    [style.background]="event.colour" [attr.aria-label]="describe(event, day)" (click)="openEvent.emit(event.occurrence)">
+                    @if (!event.allDay) {
+                      <span class="time">{{ event.start | when: 'time' }}</span>
+                    }
+                    {{ event.title }}
+                  </button>
+                }
+                @if (events.length > maxCellEvents) {
+                  <button type="button" class="more" (click)="openDay(day)">+{{ events.length - maxCellEvents }} more</button>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    @case ('agenda') {
+      <div class="agenda">
+        @for (group of agendaDays(); track group.day.getTime()) {
+          <section class="agenda-day" [class.today]="isToday(group.day)">
+            <h3>{{ group.day | when: 'longDay' }}</h3>
+            @for (event of group.events; track event.occurrence.calendarId + event.occurrence.id) {
+              <button type="button" class="agenda-event" [class.read-only]="event.readOnly" (click)="openEvent.emit(event.occurrence)">
+                <span class="bar" [style.background]="event.colour"></span>
+                <span class="when">{{ timeLabel(event, group.day) }}</span>
+                <span class="what">
+                  {{ event.title }}
+                  @if (event.occurrence.location) {
+                    <span class="where"> · {{ event.occurrence.location }}</span>
+                  }
+                </span>
+                @if (event.readOnly) {
+                  <span class="lock">View only</span>
+                }
+              </button>
+            }
+          </section>
+        } @empty {
+          <p class="empty">Nothing in the next 30 days.</p>
+        }
+      </div>
+    }
+
+    @default {
+      <div class="timeline" [class.single]="display() === 'day'">
+        <div class="heads">
+          <span class="gutter"></span>
+          @for (day of columns(); track day.getTime()) {
+            <button type="button" class="head" [class.today]="isToday(day)" (click)="openDay(day)">
+              <span>{{ day | when: 'weekday' }}</span> <strong>{{ day | when: 'day' }}</strong>
+            </button>
+          }
+        </div>
+        <div class="banners">
+          <span class="gutter">All day</span>
+          @for (day of columns(); track day.getTime()) {
+            <div class="banner-cell" (click)="tapAllDay(day, $event)">
+              @for (event of banners(day); track event.occurrence.calendarId + event.occurrence.id) {
+                <button type="button" class="event" [class.read-only]="event.readOnly" [style.background]="event.colour"
+                  [attr.aria-label]="describe(event, day)" (click)="openEvent.emit(event.occurrence)">
+                  {{ event.title }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+        <div class="grid" #timeGrid>
+          <div class="hours">
+            @for (hour of hours; track hour) {
+              <span>{{ hour }}:00</span>
+            }
+          </div>
+          @for (day of columns(); track day.getTime()) {
+            <div class="column" [class.today]="isToday(day)" (click)="tapColumn(day, $event)">
+              @for (block of placed(day); track block.event.occurrence.calendarId + block.event.occurrence.id) {
+                <button type="button" class="block" [class.read-only]="block.event.readOnly" [class.tentative]="block.event.occurrence.tentative"
+                  [style.top.%]="block.top" [style.height.%]="block.height" [style.left.%]="block.left" [style.width.%]="block.width"
+                  [style.background]="block.event.colour" [attr.aria-label]="describe(block.event, day)" (click)="openEvent.emit(block.event.occurrence)">
+                  <strong>{{ block.event.title }}</strong>
+                  <span>{{ timeLabel(block.event, day) }}</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  }
+</div>

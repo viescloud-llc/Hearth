@@ -1,3 +1,4 @@
+@if (!bare()) {
 <header class="bar">
   <a class="brand" routerLink="/">Hearth</a>
   @if (session.user(); as user) {
@@ -13,7 +14,9 @@
           </select>
         </label>
       }
+      <a routerLink="/calendar" routerLinkActive="active">Calendar</a>
       <a routerLink="/connections" routerLinkActive="active">Connections</a>
+      <a routerLink="/activity" routerLinkActive="active">Activity</a>
       <a routerLink="/notifications" routerLinkActive="active">
         Notifications
         @if (store.unread() > 0) {
@@ -29,7 +32,8 @@
     </nav>
   }
 </header>
-<main class="content">
+}
+<main class="content" [class.bare]="bare()">
   @if (session.status()) {
     <router-outlet />
   } @else {
@@ -39,8 +43,10 @@
     </section>
   }
 </main>
+@if (!bare()) {
 <footer class="foot">
   <!-- Plain pages served without the application, so they can be read without signing in or running scripts. -->
   <a href="/about.html">About Hearth</a>
   <a href="/privacy.html">Privacy</a>
 </footer>
+}

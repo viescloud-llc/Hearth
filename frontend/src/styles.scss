@@ -2,7 +2,9 @@
  * Theme: named design values. Components use only these names, never raw colours or sizes,
  * so another theme can be added by supplying a different set of values.
  */
-:root {
+/* The "hearth" theme is also the default, for pages shown before any view has been loaded. */
+:root,
+[data-theme='hearth'] {
   --hearth-color-surface: #faf7f2;
   --hearth-color-surface-raised: #ffffff;
   --hearth-color-text: #2b2622;
@@ -66,7 +68,11 @@ body {
 
   input[type='text'],
   input[type='password'],
-  input[type='url'] {
+  input[type='url'],
+  input[type='date'],
+  input[type='time'],
+  select,
+  textarea {
     min-height: var(--hearth-touch-target);
     padding: 0 var(--hearth-space-1);
     border: 1px solid var(--hearth-color-border);
@@ -76,7 +82,13 @@ body {
     font: inherit;
   }
 
-  input[type='checkbox'] {
+  textarea {
+    padding: var(--hearth-space-1);
+    resize: vertical;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
     width: 1.5rem;
     height: 1.5rem;
   }

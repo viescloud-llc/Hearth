@@ -1,0 +1,236 @@
+/*
+ * The kiosk screen class: touch-first. Everything is larger than on a desk, nothing depends on
+ * hovering, and the calendar takes the whole screen.
+ */
+:host {
+  --hearth-touch-target: 3.75rem;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: var(--hearth-space-2);
+  font-size: 1.125rem;
+  /* The event dialog is wider here, to give its rows of buttons room. */
+  --hearth-dialog-width: 44rem;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--hearth-space-2);
+  margin-bottom: var(--hearth-space-2);
+}
+
+.clock {
+  display: flex;
+  align-items: baseline;
+  gap: var(--hearth-space-2);
+}
+
+.time {
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.date {
+  font-size: 1.5rem;
+  color: var(--hearth-color-text-muted);
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: var(--hearth-space-2);
+}
+
+.household {
+  color: var(--hearth-color-accent);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.offline {
+  padding: 0.35rem 0.9rem;
+  border-radius: 2rem;
+  background: var(--hearth-color-problem);
+  color: #fff;
+  font-size: 1rem;
+}
+
+.board {
+  flex: 1;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  /* The time grid takes what is left of the screen under the clock and the controls. */
+  --hearth-calendar-grid-height: calc(100vh - 20rem);
+}
+
+.notice {
+  max-width: 40rem;
+  margin: 10vh auto;
+  padding: var(--hearth-space-3);
+  border: 1px solid var(--hearth-color-border);
+  border-radius: var(--hearth-radius);
+  background: var(--hearth-color-surface-raised);
+  font-size: 1.25rem;
+}
+
+/* ---- Who is at the screen */
+
+.acting {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0.9rem 0.3rem 0.3rem;
+  border: 2px solid var(--hearth-color-border);
+  border-radius: 3rem;
+  background: var(--hearth-color-surface-raised);
+
+  &.unlocked {
+    border-color: var(--hearth-color-accent);
+  }
+
+  .note {
+    display: block;
+    color: var(--hearth-color-accent);
+    font-size: 0.875rem;
+  }
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 700;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.picker {
+  position: fixed;
+  z-index: 21;
+  top: 50%;
+  left: 50%;
+  width: min(36rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  overflow-y: auto;
+  transform: translate(-50%, -50%);
+  padding: var(--hearth-space-3);
+  border-radius: var(--hearth-radius);
+  background: var(--hearth-color-surface-raised);
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.35);
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0 0 var(--hearth-space-2);
+    font-size: 1.75rem;
+  }
+}
+
+.people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--hearth-space-2);
+}
+
+.person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: var(--hearth-space-2);
+  border: 1px solid var(--hearth-color-border);
+  border-radius: var(--hearth-radius);
+  background: var(--hearth-color-surface);
+  color: var(--hearth-color-text);
+  font: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+
+  .avatar {
+    width: 4.5rem;
+    height: 4.5rem;
+    font-size: 2rem;
+  }
+}
+
+.dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+
+  .dot {
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 50%;
+    background: var(--hearth-color-text);
+  }
+}
+
+.pad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+  max-width: 22rem;
+  margin: 0 auto var(--hearth-space-2);
+}
+
+.key {
+  min-height: 4.5rem;
+  border: 1px solid var(--hearth-color-border);
+  border-radius: var(--hearth-radius);
+  background: var(--hearth-color-surface);
+  color: var(--hearth-color-text);
+  font: inherit;
+  font-size: 1.75rem;
+  cursor: pointer;
+
+  &.go {
+    border-color: var(--hearth-color-accent);
+    background: var(--hearth-color-accent);
+    color: #fff;
+    font-weight: 700;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+.unlock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: var(--hearth-touch-target);
+  margin-bottom: var(--hearth-space-2);
+
+  input {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+}
+
+.buttons {
+  display: flex;
+  justify-content: center;
+  gap: var(--hearth-space-1);
+  margin-top: var(--hearth-space-2);
+}

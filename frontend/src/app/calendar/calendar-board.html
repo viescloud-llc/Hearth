@@ -1,0 +1,82 @@
+<div class="heading">
+  @if (showTitle()) {
+    <h1>{{ source().title }}</h1>
+  }
+  @if (source().canConfigure && view()) {
+    <button type="button" class="button secondary settings-toggle" [attr.aria-expanded]="settingsOpen()" (click)="settingsOpen.set(!settingsOpen())">
+      Calendars
+    </button>
+  }
+</div>
+
+@if (problem(); as message) {
+  <p class="message problem" role="alert">{{ message }}</p>
+}
+
+@if (view(); as config) {
+  <div class="board">
+    @if (source().canConfigure) {
+      <aside class="settings" [class.open]="settingsOpen()" aria-label="Calendars in this view">
+        @if (config.calendars.length === 0) {
+          <p class="muted">
+            No calendars yet. <a routerLink="/connections">Connect a Google account</a>, or ask a household member to
+            share a calendar.
+          </p>
+        }
+        @for (group of groups(); track group.label) {
+          <fieldset>
+            <legend>{{ group.label }}</legend>
+            @for (entry of group.entries; track entry.calendar.id) {
+              <label class="pick">
+                <input type="checkbox" [checked]="entry.shown" (change)="toggleCalendar(entry.calendar.id, $any($event.target).checked)" />
+                <span class="dot" [style.background]="entry.calendar.colour ?? 'var(--hearth-color-border)'"></span>
+                <span class="name">
+                  {{ entry.calendar.name }}
+                  @if (entry.calendar.person && !entry.calendar.own) {
+                    <span class="muted"> · {{ entry.calendar.person.name }}</span>
+                  }
+                  @if (entry.calendar.level === 'READ') {
+                    <span class="muted"> · view only</span>
+                  }
+                </span>
+              </label>
+            }
+          </fieldset>
+        }
+        @if (config.calendars.length > 0) {
+          <label class="field">
+            <span>Colour events by</span>
+            <select #colour (change)="setColourBy(colour.value)">
+              <option value="CALENDAR" [selected]="config.colourBy === 'CALENDAR'">Calendar</option>
+              <option value="PERSON" [selected]="config.colourBy === 'PERSON'">Person</option>
+            </select>
+          </label>
+          @if (writable().length > 0) {
+            <label class="field">
+              <span>New events go to</span>
+              <select #preferred (change)="setDefaultCalendar(preferred.value)">
+                <option value="" [selected]="!config.defaultCalendarId">No particular calendar</option>
+                @for (calendar of writable(); track calendar.id) {
+                  <option [value]="calendar.id" [selected]="config.defaultCalendarId === calendar.id">{{ calendar.name }}</option>
+                }
+              </select>
+            </label>
+          }
+        }
+      </aside>
+    }
+
+    <app-calendar-widget class="widget" [occurrences]="displayed()" [calendars]="shown()" [colourBy]="config.colourBy"
+      [canCreate]="writable().length > 0" [loading]="loading()" [followToday]="followToday()" (rangeChange)="setRange($event)"
+      (openEvent)="dialog.set({ kind: 'show', occurrence: $event })"
+      (createAt)="dialog.set({ kind: 'create', date: $event.date, allDay: $event.allDay })" />
+  </div>
+} @else if (!problem()) {
+  <p class="muted">Loading…</p>
+}
+
+@if (dialog(); as request) {
+  <app-event-dialog [request]="request" [calendars]="shown()" [writable]="writable()" [defaultCalendarId]="view()?.defaultCalendarId" [writer]="source().writer"
+    [touch]="!!source().touch" [suggestions]="suggestions()"
+    (closed)="dialogClosed($event)" />
+}

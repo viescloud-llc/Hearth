@@ -32,6 +32,11 @@ export class App {
     });
   }
 
+  /** The kiosk fills the screen by itself: no application bar, no footer. */
+  protected bare(): boolean {
+    return /^\/(kiosk|k\/)/.test(this.router.url);
+  }
+
   /** The household being viewed, taken from the address. */
   protected currentHousehold(): string {
     return /^\/households\/([^/?]+)/.exec(this.router.url)?.[1] ?? '';

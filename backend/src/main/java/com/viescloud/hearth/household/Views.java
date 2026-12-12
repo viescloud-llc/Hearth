@@ -16,10 +16,13 @@ final class Views {
 	record HouseholdSummary(UUID id, String name, HouseholdRole role, UUID profileId) {
 	}
 
-	@Schema(requiredProperties = { "id", "displayName", "colour", "role" })
+	@Schema(requiredProperties = { "id", "displayName", "colour", "role", "hasPin", "pinLocked", "kioskUnlock" })
 	record ProfileView(UUID id, String displayName, String colour, String avatar, HouseholdRole role,
 			@Schema(description = "Absent for a profile without a login") UUID userId,
-			@Schema(description = "Absent for a profile without a login") String username) {
+			@Schema(description = "Absent for a profile without a login") String username,
+			@Schema(description = "Whether a kiosk PIN is set") boolean hasPin,
+			@Schema(description = "The PIN stopped working after wrong attempts, until its owner signs in or a new one is set") boolean pinLocked,
+			@Schema(description = "The person allowed their PIN to show their unshared calendars on kiosks") boolean kioskUnlock) {
 	}
 
 	@Schema(requiredProperties = { "id", "name", "discoverable", "role", "profileId", "profiles" })

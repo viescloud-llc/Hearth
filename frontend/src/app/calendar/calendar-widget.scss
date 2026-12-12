@@ -1,0 +1,383 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: var(--hearth-space-1);
+}
+
+.toolbar,
+.group,
+.legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--hearth-space-1);
+}
+
+.toolbar {
+  justify-content: space-between;
+}
+
+.title {
+  flex: 1;
+  margin: 0;
+  min-width: 10rem;
+  font-size: 1.25rem;
+  text-align: center;
+}
+
+.icon {
+  min-width: var(--hearth-touch-target);
+  padding: 0;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 var(--hearth-space-2);
+  border: 1px solid var(--hearth-color-border);
+  border-radius: 2rem;
+  background: var(--hearth-color-surface-raised);
+  color: var(--hearth-color-text);
+  font: inherit;
+  cursor: pointer;
+
+  &.off {
+    opacity: 0.45;
+    text-decoration: line-through;
+  }
+}
+
+.dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+}
+
+.body {
+  min-height: 0;
+  border: 1px solid var(--hearth-color-border);
+  border-radius: var(--hearth-radius);
+  background: var(--hearth-color-surface-raised);
+  overflow: hidden;
+  transition: opacity 0.15s;
+
+  &.loading {
+    opacity: 0.6;
+  }
+}
+
+/* An event wherever it appears: a coloured tile with light text. */
+.event,
+.block {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 0.3rem;
+  color: #fff;
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+
+  &.read-only {
+    /* Not editable: a hatched edge sets these apart without relying on colour. */
+    box-shadow: inset 0.3rem 0 0 rgba(255, 255, 255, 0.55);
+    padding-left: 0.55rem;
+  }
+
+  &.tentative {
+    opacity: 0.7;
+  }
+}
+
+.event {
+  margin-top: 2px;
+  padding: 0.15rem 0.35rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  .time {
+    opacity: 0.85;
+  }
+}
+
+/* ---- Month */
+
+.weekdays,
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.weekdays span {
+  padding: 0.35rem;
+  color: var(--hearth-color-text-muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.cell {
+  min-height: 6.5rem;
+  padding: 2px;
+  border-top: 1px solid var(--hearth-color-border);
+  border-left: 1px solid var(--hearth-color-border);
+
+  &:first-child {
+    border-left: 0;
+  }
+
+  &.other {
+    background: var(--hearth-color-surface);
+
+    .day-number {
+      color: var(--hearth-color-text-muted);
+    }
+  }
+
+  &.today .day-number {
+    background: var(--hearth-color-accent);
+    color: #fff;
+  }
+}
+
+.day-number {
+  min-width: 2rem;
+  min-height: 2rem;
+  border: 0;
+  border-radius: 1rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.more {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--hearth-color-text-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* ---- Week and day */
+
+.timeline {
+  --gutter: 3.25rem;
+  --columns: 7;
+  display: flex;
+  flex-direction: column;
+
+  &.single {
+    --columns: 1;
+  }
+}
+
+.heads,
+.banners,
+.grid {
+  display: grid;
+  grid-template-columns: var(--gutter) repeat(var(--columns), minmax(0, 1fr));
+}
+
+.gutter,
+.hours span {
+  color: var(--hearth-color-text-muted);
+  font-size: 0.75rem;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: var(--hearth-touch-target);
+  border: 0;
+  border-left: 1px solid var(--hearth-color-border);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &.today strong {
+    padding: 0.1rem 0.45rem;
+    border-radius: 1rem;
+    background: var(--hearth-color-accent);
+    color: #fff;
+  }
+}
+
+.banners {
+  border-top: 1px solid var(--hearth-color-border);
+  border-bottom: 1px solid var(--hearth-color-border);
+
+  .gutter {
+    align-self: center;
+    padding-left: 0.25rem;
+  }
+}
+
+.banner-cell {
+  min-height: 1.75rem;
+  padding: 0 2px 2px;
+  border-left: 1px solid var(--hearth-color-border);
+}
+
+.grid {
+  /* Three rem per hour; the grid scrolls inside whatever height the layout gives it. */
+  --hour: 3rem;
+  max-height: var(--hearth-calendar-grid-height, min(70vh, 48rem));
+  overflow-y: auto;
+}
+
+.hours {
+  display: grid;
+  grid-template-rows: repeat(24, var(--hour));
+
+  span {
+    padding: 0 0.25rem;
+    transform: translateY(-0.5em);
+  }
+}
+
+.column {
+  position: relative;
+  height: calc(24 * var(--hour));
+  border-left: 1px solid var(--hearth-color-border);
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--hour) - 1px),
+    var(--hearth-color-border) calc(var(--hour) - 1px),
+    var(--hearth-color-border) var(--hour)
+  );
+
+  &.today {
+    background-color: color-mix(in srgb, var(--hearth-color-accent) 6%, transparent);
+  }
+}
+
+.block {
+  position: absolute;
+  padding: 0.15rem 0.35rem;
+  border: 1px solid var(--hearth-color-surface-raised);
+
+  strong,
+  span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* ---- Agenda */
+
+.agenda {
+  padding: var(--hearth-space-1) var(--hearth-space-2);
+}
+
+.agenda-day {
+  h3 {
+    margin: var(--hearth-space-2) 0 var(--hearth-space-1);
+    font-size: 1rem;
+  }
+
+  &.today h3 {
+    color: var(--hearth-color-accent);
+  }
+}
+
+.agenda-event {
+  display: flex;
+  align-items: center;
+  gap: var(--hearth-space-1);
+  width: 100%;
+  min-height: var(--hearth-touch-target);
+  padding: 0.25rem 0;
+  border: 0;
+  border-top: 1px solid var(--hearth-color-border);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  .bar {
+    align-self: stretch;
+    width: 0.4rem;
+    border-radius: 0.2rem;
+  }
+
+  .when {
+    flex: 0 0 7.5rem;
+    color: var(--hearth-color-text-muted);
+    font-size: 0.875rem;
+  }
+
+  .what {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .where,
+  .lock {
+    color: var(--hearth-color-text-muted);
+    font-size: 0.875rem;
+  }
+}
+
+.empty {
+  color: var(--hearth-color-text-muted);
+}
+
+/* ---- Screen classes */
+
+/* Phone: one column of controls; the week scrolls sideways rather than squeezing seven days in. */
+@media (max-width: 599px) {
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .group {
+    justify-content: center;
+  }
+
+  .title {
+    order: -1;
+  }
+
+  .cell {
+    min-height: 4.5rem;
+  }
+
+  .event .time {
+    display: none;
+  }
+
+  .timeline:not(.single) {
+    overflow-x: auto;
+
+    .heads,
+    .banners,
+    .grid {
+      min-width: 44rem;
+    }
+  }
+}
+
+/* Tablet and larger: taller month cells. */
+@media (min-width: 900px) {
+  .cell {
+    min-height: 7.5rem;
+  }
+}

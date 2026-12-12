@@ -39,6 +39,14 @@ Implementation started 2026-12-11 with milestone 0 (Foundation) of `docs/v1-todo
 - A connection Google rejects is marked `NEEDS_ATTENTION`, its copies are kept, and reconnecting the same Google account for the same owner restores the same connection row.
 - The instance admin guide for Google is `docs/google-setup.md`; On 2026-12-11 the user's screenshot showed the console is organised as Google Auth Platform with pages Branding, Audience, Clients, Data Access; the guide was rewritten to those names, but the remaining steps are still unchecked against the real console.
 
+**Milestone 4 (built 2026-12-11), choices the spec does not record**
+- The user said the real Google connection "is working, I think" after publishing their Google app; nothing more detailed was reported.
+- Shares are generic (`share` table and `Shares` service in the connection module, keyed by an opaque resource ID); the calendar module supplies the calendar-specific rules and API.
+- A person's own connection can be shared with any household they belong to; a household's connection only with that household. Even a household's own calendars are private to its managers until shared.
+- A calendar the connected account can only read at Google cannot be shared for changing.
+- There is one copy per calendar, not one per household, so removing a share deletes nothing; it only ends the household's access. Copies go when the connection is removed.
+- `CalendarAccess.levelFor / requireRead / requireWrite` is the single access check. Milestone 5's event endpoints must call it; managing a connection gives full access to its calendars.
+
 **Google publishing (2026-12-11)**
 - Google refuses to publish an app without a home page and a privacy policy address, and its branding review does not run scripts and rejects a home page behind a login. So `frontend/public/about.html` and `privacy.html` are plain static pages, and the backend serves any `<path>.html` file at `<path>` (so `/about`, `/privacy`). The user's instance is at `https://hearth.viescloud.com`.
 - A logo exists at `frontend/public/logo.svg` (plus 120 and 512 pixel PNGs); not yet used as favicon or in the top bar. Uploading a logo to Google forces verification, so the guide says not to.
@@ -50,3 +58,36 @@ Implementation started 2026-12-11 with milestone 0 (Foundation) of `docs/v1-todo
 - `start.spring.io` reports version IDs like `4.2.0.RELEASE`; the real Maven version is `4.2.0`.
 
 Related: [[v1-spec-and-checklist]], [[open-questions]], [[commit-only-when-asked]].
+
+**Milestone 5 (built 2026-12-11), choices the spec does not record**
+- On 2026-12-11 the user asked for all remaining checklist items to be implemented one by one, each tested, taking as long as needed.
+- Recurrence rules are expanded with `org.dmfs:lib-recur`, in the event's own time zone. An occurrence that exists only through the rules has the ID `<repeating event ID>_<start as yyyyMMdd'T'HHmmss'Z' or yyyyMMdd>`, which is also how Google addresses it.
+- The same event in several calendars is merged by its iCalendar UID plus start; edits go through a copy the viewer may change.
+- "All events" edits are entered on one occurrence; the server moves the series' first occurrence by the same amount. Changing a series' rule after creation is not offered; new events can repeat daily, weekly, monthly or yearly.
+- Before any edit the server refreshes that calendar and compares the version the person saw; Google's own If-Match check backs this up. A conflict returns 409 `event-changed`.
+- The calendar screen is hand-built (no calendar library): `frontend/src/app/calendar/` holds pure date/layout logic, the widget, the event dialog and a board that takes a `ViewSource`, so the family view and kiosk reuse it.
+- Dates and times are formatted with the browser's own locale through the `when` pipe, not Angular's locale.
+- Demo mode: `./mvnw spring-boot:test-run` runs Hearth against the stand-in Google with sample calendars; it needs the frontend built first and serves it from `frontend/dist` via `hearth.frontend.location`.
+- Server error messages for calls that return no content arrive as text; `problemOf` in `core/problem.ts` handles both forms.
+
+**Milestone 6 (built 2026-12-11), choices the spec does not record**
+- The family view shows every calendar shared with the household unless an owner or maintainer switches one off; its event permissions follow the share, the same for every member. The default calendar for new events is stored on the view (personal views have one too).
+- Kiosk link: `/k/<token>`; the token and each device's cookie token (`HEARTH_KIOSK`, HttpOnly, path `/api/kiosk`) are 256 random bits stored as SHA-256. The first device of a link is approved automatically, later ones wait for an owner or maintainer.
+- Kiosks are told to reload over server-sent events at `/api/kiosk/stream` (messages carry no data). The server sends a ping every 15 seconds; the kiosk treats 40 seconds of silence as offline and reconnects, because a vanished network can leave the connection open forever. This was found in the browser check.
+- The kiosk page has no application bar; `/kiosk` and `/k/...` are public routes.
+
+**Milestone 7 (built 2026-12-11), choices the spec does not record**
+- PIN: 4 to 8 digits per profile, bcrypt, five wrong attempts lock it until its owner signs in with their password (any full sign-in publishes `UserSignedIn`) or a new PIN is set. People set their own; owner and maintainers set those of profiles without a login. Wrong attempts are counted in their own transaction, because the failing request rolls back; a test found that they were otherwise not counted at all.
+- Kiosk identification lives on the device row and ends after inactivity: 5 minutes for attribution, 2 minutes while unlocked (`hearth.kiosk.attribution-timeout`, `hearth.kiosk.unlock-timeout`). Only touches extend it; reloads do not.
+- Unlock adds the identified person's own calendars (those shown in their personal view), nothing shared with them by other households. A view-only kiosk link stays view-only even for unlocked calendars: the link's permission caps everything. That cap on private calendars is my reading of the spec, not something the user stated.
+- Kiosk edits go through `/api/kiosk/calendars/...` and always carry the acting profile; there is no anonymous edit.
+- Touch entry in the event dialog (kiosk only): day, hour, minute and length buttons, and title suggestions taken from the most frequent titles on screen.
+
+**Milestone 8 (built 2026-12-11), and where V1 stands**
+- Every checklist item is ticked except two that are the user's: confirming section 14 of the spec, and the trial with the real family on the real kiosk.
+- Audit log: `audit_entry` table, filled from `EventEdited`; only changes by someone other than the calendar's manager, or made on a kiosk, are recorded. Shown on the Activity page to whoever manages the connection, and (kiosk changes) to the household's managers.
+- Security review: `docs/security-review.md`, backed by `AuditAndPrivacyTests`. It fixed five things (PIN attempts not counted, unlock outliving its permission, missing referrer and content security policies, kiosks not noticing a dead connection, first sign-in after sign-out refused).
+- The content security policy forbids inline scripts, so the Angular build has critical-CSS inlining switched off in `angular.json`. Keep it off.
+- Guides written: `docs/admin-guide.md`, `docs/backup-and-restore.md` (commands verified against a real PostgreSQL), `docs/kiosk-raspberry-pi.md` (not tried on hardware).
+- Not verified anywhere: the Docker image build since milestone 0 (the user said the Gitea workflow handles it), the Raspberry Pi steps, and anything against real Google beyond the user's own report that connecting works. Event editing in particular has only run against the stand-in.
+- Final test counts: 120 backend, 71 frontend, plus browser runs for milestones 5 to 8 in demo mode.

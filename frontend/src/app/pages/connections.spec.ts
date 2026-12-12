@@ -13,8 +13,11 @@ const USER = { id: 'u1', username: 'olivia', displayName: 'Olivia', instanceAdmi
 const ACTIVE = { id: 'c1', provider: 'google', accountLabel: 'olivia@example.org', state: 'ACTIVE' };
 const BROKEN = { id: 'c2', provider: 'google', accountLabel: 'family@example.org', state: 'NEEDS_ATTENTION', householdId: 'h1', householdName: 'Home' };
 const CALENDARS = [
-  { id: 'k1', name: 'Olivia', access: 'OWNER', primary: true, eventCount: 12, lastSyncedAt: '2026-12-11T10:00:00Z' },
-  { id: 'k2', name: 'School', access: 'READER', primary: false, eventCount: 0 },
+  {
+    id: 'k1', name: 'Olivia', access: 'OWNER', primary: true, eventCount: 12, lastSyncedAt: '2026-12-11T10:00:00Z',
+    shares: [{ householdId: 'h1', permission: 'READ' }], shareableWith: ['h1'],
+  },
+  { id: 'k2', name: 'School', access: 'READER', primary: false, eventCount: 0, shares: [], shareableWith: ['h1'] },
 ];
 
 describe('Connections', () => {
@@ -49,7 +52,19 @@ describe('Connections', () => {
       call.flush(call.request.url.includes('c1') ? CALENDARS : []);
     }
     await tick();
+    for (const call of http.match((request) => request.url === '/api/households/h1')) {
+      call.flush({
+        id: 'h1', name: 'Home', discoverable: true, role: 'OWNER', profileId: 'p1',
+        profiles: [
+          { id: 'p1', displayName: 'Olivia', colour: '#c2552d', role: 'OWNER' },
+          { id: 'p9', displayName: 'Kid', colour: '#2e7d4f', role: 'MEMBER' },
+        ],
+      });
+    }
+    await tick();
   }
+
+  const select = (page: HTMLElement, label: string) => page.querySelector(`select[aria-label="${label}"]`) as HTMLSelectElement;
 
   const button = (page: HTMLElement, text: string) =>
     Array.from(page.querySelectorAll('button')).find((b) => b.textContent?.trim() === text) as HTMLButtonElement;
@@ -111,5 +126,42 @@ describe('Connections', () => {
     http.expectOne({ method: 'DELETE', url: '/api/connections/c1' }).flush(null);
     await answerList([]);
     expect(page.textContent).toContain('No accounts are connected yet.');
+  });
+
+  it('shows how each calendar is shared and offers changing only where the account may change it', async () => {
+    const page = await show({ connections: [ACTIVE] });
+    expect(select(page, 'Share Olivia with Home').value).toBe('READ');
+    expect(Array.from(select(page, 'Share Olivia with Home').options).map((o) => o.text)).toEqual(['Not shared', 'Can view', 'Can view and change']);
+    expect(select(page, 'Share School with Home').value).toBe('');
+    expect(Array.from(select(page, 'Share School with Home').options).map((o) => o.text)).toEqual(['Not shared', 'Can view']);
+    // Tagging is offered only for a calendar that is shared.
+    expect(Array.from(select(page, 'Who Olivia is about in Home').options).map((o) => o.text)).toEqual(['Nobody in particular', 'Olivia', 'Kid']);
+    expect(select(page, 'Who School is about in Home')).toBeNull();
+  });
+
+  it('shares, tags and stops sharing through the API', async () => {
+    const page = await show({ connections: [ACTIVE] });
+    const change = async (label: string, value: string) => {
+      const control = select(page, label);
+      control.value = value;
+      control.dispatchEvent(new Event('change'));
+      await tick();
+    };
+
+    await change('Share School with Home', 'READ');
+    const shared = http.expectOne({ method: 'PUT', url: '/api/calendars/k2/shares/h1' });
+    expect(shared.request.body).toEqual({ permission: 'READ', taggedProfileId: undefined });
+    shared.flush({ householdId: 'h1', permission: 'READ' });
+    await answerList([ACTIVE]);
+
+    await change('Who Olivia is about in Home', 'p9');
+    const tagged = http.expectOne({ method: 'PUT', url: '/api/calendars/k1/shares/h1' });
+    expect(tagged.request.body).toEqual({ permission: 'READ', taggedProfileId: 'p9' });
+    tagged.flush({ householdId: 'h1', permission: 'READ', taggedProfileId: 'p9' });
+    await answerList([ACTIVE]);
+
+    await change('Share Olivia with Home', '');
+    http.expectOne({ method: 'DELETE', url: '/api/calendars/k1/shares/h1' }).flush(null);
+    await answerList([ACTIVE]);
   });
 });

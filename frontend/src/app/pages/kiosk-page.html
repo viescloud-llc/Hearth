@@ -1,0 +1,117 @@
+<header class="top">
+  <div class="clock">
+    <span class="time">{{ now() | when: 'time' }}</span>
+    <span class="date">{{ now() | when: 'longDay' }}</span>
+  </div>
+  <div class="who">
+    @if (state(); as current) {
+      <span class="household">{{ current.householdName }}</span>
+    }
+    @if (!online()) {
+      <span class="offline" role="status">Offline · showing the last known calendar</span>
+    }
+    @if (pairing() === 'paired') {
+      @if (acting(); as person) {
+        <span class="acting" [class.unlocked]="person.unlocked" role="status">
+          <span class="avatar" [style.background]="person.colour">{{ person.avatar || person.displayName.charAt(0).toUpperCase() }}</span>
+          <span>
+            <strong>{{ person.displayName }}</strong>
+            @if (person.unlocked) {
+              <span class="note">own calendars showing</span>
+            }
+          </span>
+        </span>
+        @if (person.unlocked) {
+          <button type="button" class="button" (click)="lockNow()">Lock now</button>
+        }
+        <button type="button" class="button secondary" (click)="switchPerson()">Switch</button>
+        <button type="button" class="button secondary" (click)="done()">Done</button>
+      } @else {
+        <button type="button" class="button secondary" (click)="whoAreYou()">Who are you?</button>
+      }
+    }
+  </div>
+</header>
+
+@switch (pairing()) {
+  @case ('paired') {
+    <app-calendar-board class="board" [source]="source()" [keepOnFailure]="true" [followToday]="true" [showTitle]="false" (online)="boardOnline($event)" />
+  }
+  @case ('pending') {
+    <section class="notice">
+      <h1>Waiting for approval</h1>
+      <p>
+        This screen is <strong>{{ state()?.deviceName }}</strong>. The owner or a maintainer of
+        {{ state()?.householdName }} can approve it in the household's settings, under Kiosk screens.
+      </p>
+      <p class="muted">It starts by itself once approved.</p>
+    </section>
+  }
+  @case ('unpaired') {
+    <section class="notice">
+      <h1>This screen is not paired</h1>
+      <p>Open a kiosk link on this screen to pair it. The owner or a maintainer of a household creates one in its settings.</p>
+    </section>
+  }
+  @default {
+    <section class="notice">
+      <p class="muted">{{ online() ? 'Starting…' : 'The server cannot be reached. Trying again…' }}</p>
+    </section>
+  }
+}
+
+@if (choosing()) {
+  <div class="backdrop" (click)="cancelChoosing()"></div>
+  <section class="picker" role="dialog" aria-modal="true" aria-label="Who are you?">
+    @if (chosen(); as profile) {
+      <h2>
+        <span class="avatar" [style.background]="profile.colour">{{ profile.avatar || profile.displayName.charAt(0).toUpperCase() }}</span>
+        {{ profile.displayName }}
+      </h2>
+      @if (pickerProblem(); as message) {
+        <p class="message problem" role="alert">{{ message }}</p>
+      }
+      <p class="dots" aria-label="PIN entered">
+        @for (digit of pin().split(''); track $index) {
+          <span class="dot"></span>
+        } @empty {
+          <span class="muted">Enter your PIN</span>
+        }
+      </p>
+      <div class="pad">
+        @for (digit of digits; track digit) {
+          <button type="button" class="key" (click)="press(digit)">{{ digit }}</button>
+        }
+        <button type="button" class="key" aria-label="Erase" (click)="erase()">⌫</button>
+        <button type="button" class="key" (click)="press('0')">0</button>
+        <button type="button" class="key go" [disabled]="pin().length < 4" (click)="confirm()">OK</button>
+      </div>
+      @if (profile.canUnlock) {
+        <label class="unlock">
+          <input type="checkbox" [checked]="unlock()" (change)="unlock.set($any($event.target).checked)" />
+          <span>Also show my own calendars</span>
+        </label>
+      }
+      <div class="buttons">
+        <button type="button" class="button secondary" (click)="chosen.set(null)">Someone else</button>
+        <button type="button" class="button secondary" (click)="cancelChoosing()">Cancel</button>
+      </div>
+    } @else {
+      <h2>Who are you?</h2>
+      @if (pickerProblem(); as message) {
+        <p class="message problem" role="alert">{{ message }}</p>
+      }
+      <div class="people">
+        @for (profile of profiles(); track profile.id) {
+          <button type="button" class="person" (click)="choose(profile)">
+            <span class="avatar" [style.background]="profile.colour">{{ profile.avatar || profile.displayName.charAt(0).toUpperCase() }}</span>
+            <span>{{ profile.displayName }}</span>
+          </button>
+        }
+      </div>
+      <div class="buttons">
+        <button type="button" class="button secondary" (click)="cancelChoosing()">Cancel</button>
+      </div>
+    }
+  </section>
+}

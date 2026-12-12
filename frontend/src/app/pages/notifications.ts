@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 
 import { Api } from '../api/api';
@@ -7,10 +6,11 @@ import { markNotificationsRead } from '../api/fn/notifications/mark-notification
 import { Notification } from '../api/models/notification';
 import { HouseholdsStore } from '../core/households-store';
 import { problemMessage } from '../core/problem';
+import { WhenPipe } from '../core/when.pipe';
 
 @Component({
   selector: 'app-notifications',
-  imports: [DatePipe],
+  imports: [WhenPipe],
   styles: `
     .unread {
       font-weight: 600;
@@ -30,7 +30,7 @@ import { problemMessage } from '../core/problem';
           @for (notification of list; track notification.id) {
             <li class="row" [class.unread]="!notification.read">
               <span>{{ notification.message }}</span>
-              <span class="muted">{{ notification.createdAt | date: 'medium' }}</span>
+              <span class="muted">{{ notification.createdAt | when: 'dateTime' }}</span>
             </li>
           }
         </ul>

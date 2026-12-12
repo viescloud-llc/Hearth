@@ -79,6 +79,19 @@ public class Connections {
 				Connections::map);
 	}
 
+	/** The connections that belong to the user personally, not to a household. */
+	public List<Connection> ownedBy(UUID userId) {
+		return this.jdbc.query("select " + COLUMNS + " from connection where owner_user_id = ? order by created_at",
+				Connections::map, userId);
+	}
+
+	/** The connections that belong to a household. */
+	public List<Connection> ownedByHousehold(UUID householdId) {
+		return this.jdbc.query(
+				"select " + COLUMNS + " from connection where owner_household_id = ? order by created_at",
+				Connections::map, householdId);
+	}
+
 	/** Whether the user may manage the connection: it is their own, or they manage the household that owns it. */
 	public boolean canManage(Connection connection, UUID userId) {
 		if (!connection.householdOwned()) {

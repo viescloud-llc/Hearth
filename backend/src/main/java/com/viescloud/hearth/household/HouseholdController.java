@@ -41,8 +41,11 @@ class HouseholdController {
 
 	private final Households households;
 
-	HouseholdController(Households households) {
+	private final ProfilePins pins;
+
+	HouseholdController(Households households, ProfilePins pins) {
 		this.households = households;
+		this.pins = pins;
 	}
 
 	// ---- Households
@@ -123,6 +126,38 @@ class HouseholdController {
 	void removeProfile(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID householdId,
 			@PathVariable UUID profileId) {
 		this.households.removeProfile(householdId, user.id(), profileId);
+	}
+
+	record Pin(@NotBlank(message = "A PIN is 4 to 8 digits.") String pin) {
+	}
+
+	@PutMapping("/households/{householdId}/profiles/{profileId}/pin")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Operation(operationId = "setProfilePin",
+			summary = "Set or change a kiosk PIN: one's own, or (owner and maintainers) that of a profile without a login")
+	void setPin(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID householdId,
+			@PathVariable UUID profileId, @Valid @RequestBody Pin body) {
+		this.pins.set(householdId, user.id(), profileId, body.pin());
+	}
+
+	@DeleteMapping("/households/{householdId}/profiles/{profileId}/pin")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Operation(operationId = "removeProfilePin", summary = "Remove a kiosk PIN, and with it unlocking on kiosks")
+	void removePin(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID householdId,
+			@PathVariable UUID profileId) {
+		this.pins.remove(householdId, user.id(), profileId);
+	}
+
+	record KioskUnlock(@NotNull(message = "Say whether unlocking is allowed.") Boolean enabled) {
+	}
+
+	@PutMapping("/households/{householdId}/profiles/{profileId}/kiosk-unlock")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Operation(operationId = "setKioskUnlock",
+			summary = "Allow or stop one's own PIN showing one's unshared calendars on the household's kiosks")
+	void setKioskUnlock(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID householdId,
+			@PathVariable UUID profileId, @Valid @RequestBody KioskUnlock body) {
+		this.pins.setKioskUnlock(householdId, user.id(), profileId, body.enabled());
 	}
 
 	record ByUsername(@NotBlank(message = "Enter the exact username.") String username) {

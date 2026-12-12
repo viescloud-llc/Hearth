@@ -5,6 +5,14 @@ A self-hosted "everything" application for families. People connect their extern
 - Specification: [docs/v1-spec.md](docs/v1-spec.md)
 - Progress: [docs/v1-todo.md](docs/v1-todo.md)
 
+Guides:
+
+- [Installing and running an instance](docs/admin-guide.md)
+- [Setting up Google](docs/google-setup.md)
+- [Setting up a Raspberry Pi as a kiosk](docs/kiosk-raspberry-pi.md)
+- [Backing up and restoring](docs/backup-and-restore.md)
+- [Security review](docs/security-review.md)
+
 ## Layout
 
 | Path | Contents |
@@ -29,6 +37,15 @@ export HEARTH_ENCRYPTION_KEY=...                 # once: openssl rand -base64 32
 cd backend && ./mvnw spring-boot:run             # API on http://localhost:8080
 cd frontend && npm install && npm start          # UI on http://localhost:4200, /api proxied to the backend
 ```
+
+### Trying it without a Google project
+
+```sh
+cd frontend && npm run build
+cd backend && ./mvnw spring-boot:test-run        # http://localhost:8080
+```
+
+This starts Hearth with a throwaway database and a stand-in for Google that holds sample calendars. Complete the setup wizard (the code is in the log), enter any client ID and secret in the instance settings, and "Connect a Google account" succeeds at once as `demo@example.org`.
 
 ### Tests
 

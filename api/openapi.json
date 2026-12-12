@@ -194,6 +194,28 @@
         "tags" : [ "admin" ]
       }
     },
+    "/api/audit" : {
+      "get" : {
+        "operationId" : "listAuditEntries",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AuditEntry"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Recent changes made by others to calendars the user manages, and on kiosks of households they manage",
+        "tags" : [ "audit" ]
+      }
+    },
     "/api/auth/login" : {
       "post" : {
         "operationId" : "login",
@@ -281,6 +303,206 @@
         },
         "summary" : "Create one's own account and sign in; available only while local registration is on",
         "tags" : [ "instance" ]
+      }
+    },
+    "/api/calendars/{calendarId}/events" : {
+      "post" : {
+        "operationId" : "createEvent",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "calendarId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EventInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedEvent"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Create an event in a calendar the user may change",
+        "tags" : [ "events" ]
+      }
+    },
+    "/api/calendars/{calendarId}/events/{eventId}" : {
+      "delete" : {
+        "operationId" : "deleteEvent",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "calendarId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "eventId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "scope",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "THIS",
+            "enum" : [ "THIS", "ALL" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "etag",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Delete an event or one occurrence; with scope ALL, the whole repeating event",
+        "tags" : [ "events" ]
+      },
+      "put" : {
+        "operationId" : "updateEvent",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "calendarId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "eventId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "scope",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "THIS",
+            "enum" : [ "THIS", "ALL" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EventInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Change an event or one occurrence; with scope ALL, the whole repeating event",
+        "tags" : [ "events" ]
+      }
+    },
+    "/api/calendars/{calendarId}/shares/{householdId}" : {
+      "delete" : {
+        "operationId" : "unshareCalendar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "calendarId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Stop sharing a calendar with a household (whoever manages the connection)",
+        "tags" : [ "sharing" ]
+      },
+      "put" : {
+        "operationId" : "shareCalendar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "calendarId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ShareRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CalendarShare"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Share a calendar with a household, or change how it is shared (whoever manages the connection)",
+        "tags" : [ "sharing" ]
       }
     },
     "/api/connections" : {
@@ -579,6 +801,37 @@
         "tags" : [ "households" ]
       }
     },
+    "/api/households/{householdId}/calendars" : {
+      "get" : {
+        "operationId" : "listHouseholdCalendars",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/HouseholdCalendar"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The calendars shared with a household, for its members",
+        "tags" : [ "sharing" ]
+      }
+    },
     "/api/households/{householdId}/join-requests" : {
       "get" : {
         "operationId" : "listJoinRequests",
@@ -666,6 +919,160 @@
         },
         "summary" : "Accept or decline a request (owner and maintainers)",
         "tags" : [ "households" ]
+      }
+    },
+    "/api/households/{householdId}/kiosk-devices/{deviceId}" : {
+      "delete" : {
+        "operationId" : "revokeKioskDevice",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "deviceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Revoke one paired or waiting device",
+        "tags" : [ "kiosk-management" ]
+      }
+    },
+    "/api/households/{householdId}/kiosk-devices/{deviceId}/approval" : {
+      "post" : {
+        "operationId" : "approveKioskDevice",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "deviceId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Approve a device that is waiting after using a link",
+        "tags" : [ "kiosk-management" ]
+      }
+    },
+    "/api/households/{householdId}/kiosk-links" : {
+      "get" : {
+        "operationId" : "listKioskLinks",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/KioskLink"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The household's kiosk links and the devices paired through each",
+        "tags" : [ "kiosk-management" ]
+      },
+      "post" : {
+        "operationId" : "createKioskLink",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewLink"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedKioskLink"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Create a kiosk link for the family view; its secret is returned only this once",
+        "tags" : [ "kiosk-management" ]
+      }
+    },
+    "/api/households/{householdId}/kiosk-links/{linkId}" : {
+      "delete" : {
+        "operationId" : "revokeKioskLink",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "linkId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Revoke a link and every device paired through it",
+        "tags" : [ "kiosk-management" ]
       }
     },
     "/api/households/{householdId}/members" : {
@@ -817,6 +1224,45 @@
         "tags" : [ "households" ]
       }
     },
+    "/api/households/{householdId}/profiles/{profileId}/kiosk-unlock" : {
+      "put" : {
+        "operationId" : "setKioskUnlock",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "profileId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KioskUnlock"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Allow or stop one's own PIN showing one's unshared calendars on the household's kiosks",
+        "tags" : [ "households" ]
+      }
+    },
     "/api/households/{householdId}/profiles/{profileId}/link" : {
       "post" : {
         "operationId" : "linkProfile",
@@ -860,6 +1306,72 @@
           }
         },
         "summary" : "Give a profile without a login to a user, by exact username (owner and maintainers)",
+        "tags" : [ "households" ]
+      }
+    },
+    "/api/households/{householdId}/profiles/{profileId}/pin" : {
+      "delete" : {
+        "operationId" : "removeProfilePin",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "profileId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Remove a kiosk PIN, and with it unlocking on kiosks",
+        "tags" : [ "households" ]
+      },
+      "put" : {
+        "operationId" : "setProfilePin",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "profileId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Pin"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Set or change a kiosk PIN: one's own, or (owner and maintainers) that of a profile without a login",
         "tags" : [ "households" ]
       }
     },
@@ -947,6 +1459,117 @@
         "tags" : [ "households" ]
       }
     },
+    "/api/households/{householdId}/view" : {
+      "get" : {
+        "operationId" : "getFamilyView",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ViewConfiguration"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "A household's family view: its settings and every calendar shared with the household",
+        "tags" : [ "views" ]
+      },
+      "put" : {
+        "operationId" : "updateFamilyView",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ViewUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ViewConfiguration"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Change the family view's settings, calendar selection or default calendar (owner and maintainers)",
+        "tags" : [ "views" ]
+      }
+    },
+    "/api/households/{householdId}/view/events" : {
+      "get" : {
+        "operationId" : "listFamilyViewEvents",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "householdId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Occurrence"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "What the family view shows between two moments, repeating events expanded",
+        "tags" : [ "views" ]
+      }
+    },
     "/api/join-requests" : {
       "get" : {
         "operationId" : "listOwnJoinRequests",
@@ -967,6 +1590,331 @@
         },
         "summary" : "The signed-in user's waiting requests to join",
         "tags" : [ "households" ]
+      }
+    },
+    "/api/kiosk/acting" : {
+      "delete" : {
+        "operationId" : "signOutOfKiosk",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Nobody is at the screen any more",
+        "tags" : [ "kiosk" ]
+      },
+      "post" : {
+        "operationId" : "identifyOnKiosk",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Identify"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KioskActingProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Say who is at the screen, so changes are attributed; with unlock, also show their own calendars",
+        "tags" : [ "kiosk" ]
+      }
+    },
+    "/api/kiosk/acting/activity" : {
+      "post" : {
+        "operationId" : "reportKioskActivity",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KioskState"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Someone is using the screen: keep the identification for another full period",
+        "tags" : [ "kiosk" ]
+      }
+    },
+    "/api/kiosk/acting/lock" : {
+      "post" : {
+        "operationId" : "lockKiosk",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Put the identified person's own calendars away, keeping them identified",
+        "tags" : [ "kiosk" ]
+      }
+    },
+    "/api/kiosk/calendars/{calendarId}/events" : {
+      "post" : {
+        "operationId" : "createKioskEvent",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "calendarId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EventInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CreatedKioskEvent"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Create an event as the person identified on the screen",
+        "tags" : [ "kiosk" ]
+      }
+    },
+    "/api/kiosk/calendars/{calendarId}/events/{eventId}" : {
+      "delete" : {
+        "operationId" : "deleteKioskEvent",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "calendarId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "eventId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "scope",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "THIS",
+            "enum" : [ "THIS", "ALL" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "etag",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Delete an event as the person identified on the screen",
+        "tags" : [ "kiosk" ]
+      },
+      "put" : {
+        "operationId" : "updateKioskEvent",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "calendarId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "eventId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "scope",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "THIS",
+            "enum" : [ "THIS", "ALL" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EventInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Change an event as the person identified on the screen",
+        "tags" : [ "kiosk" ]
+      }
+    },
+    "/api/kiosk/events" : {
+      "get" : {
+        "operationId" : "listKioskEvents",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Occurrence"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "What the device shows between two moments; changeable only where both the link and the share allow",
+        "tags" : [ "kiosk" ]
+      }
+    },
+    "/api/kiosk/pair" : {
+      "post" : {
+        "operationId" : "pairKiosk",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PairRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KioskState"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Exchange a kiosk link for a device session, kept in a cookie so the link need not stay in the address bar",
+        "tags" : [ "kiosk" ]
+      }
+    },
+    "/api/kiosk/profiles" : {
+      "get" : {
+        "operationId" : "listKioskProfiles",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/KioskProfile"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The household's profiles, to pick who is at the screen",
+        "tags" : [ "kiosk" ]
+      }
+    },
+    "/api/kiosk/state" : {
+      "get" : {
+        "operationId" : "getKioskState",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KioskState"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Whether this device is paired, and with which household",
+        "tags" : [ "kiosk" ]
+      }
+    },
+    "/api/kiosk/view" : {
+      "get" : {
+        "operationId" : "getKioskView",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ViewConfiguration"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The family view this device shows, plus the identified person's own calendars while unlocked",
+        "tags" : [ "kiosk" ]
       }
     },
     "/api/notifications" : {
@@ -1050,6 +1998,91 @@
         "summary" : "Basic facts about this instance, readable without signing in",
         "tags" : [ "instance" ]
       }
+    },
+    "/api/views/personal" : {
+      "get" : {
+        "operationId" : "getPersonalView",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ViewConfiguration"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "The signed-in user's own view: its settings and every calendar it could show",
+        "tags" : [ "views" ]
+      },
+      "put" : {
+        "operationId" : "updatePersonalView",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ViewUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ViewConfiguration"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Change the personal view's settings or calendar selection",
+        "tags" : [ "views" ]
+      }
+    },
+    "/api/views/personal/events" : {
+      "get" : {
+        "operationId" : "listPersonalViewEvents",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Occurrence"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "What the personal view shows between two moments, repeating events expanded",
+        "tags" : [ "views" ]
+      }
     }
   },
   "components" : {
@@ -1063,6 +2096,77 @@
         },
         "required" : [ "instanceAdmin" ]
       },
+      "AuditEntry" : {
+        "type" : "object",
+        "properties" : {
+          "action" : {
+            "type" : "string",
+            "description" : "CREATED, UPDATED, UPDATED_ALL, DELETED or DELETED_ALL"
+          },
+          "actorName" : {
+            "type" : "string",
+            "description" : "Who made the change, as named at the time"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "calendarName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "onKiosk" : {
+            "type" : "boolean",
+            "description" : "Whether it was made on a kiosk screen"
+          },
+          "summary" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "action", "actorName", "at", "calendarName", "id", "onKiosk" ]
+      },
+      "AvailableCalendar" : {
+        "type" : "object",
+        "properties" : {
+          "colour" : {
+            "type" : "string"
+          },
+          "householdId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "householdName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "level" : {
+            "type" : "string",
+            "description" : "READ or WRITE: what the viewer may do with its events",
+            "enum" : [ "NONE", "READ", "WRITE" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "own" : {
+            "type" : "boolean",
+            "description" : "From the viewer's own connection, as opposed to shared with one of their households"
+          },
+          "person" : {
+            "$ref" : "#/components/schemas/CalendarPerson",
+            "description" : "Whom the calendar is about in that household: the tagged profile, else whoever shares it"
+          },
+          "timeZone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "level", "name", "own" ]
+      },
       "ByUsername" : {
         "type" : "object",
         "properties" : {
@@ -1072,6 +2176,44 @@
           }
         },
         "required" : [ "username" ]
+      },
+      "CalendarPerson" : {
+        "type" : "object",
+        "properties" : {
+          "avatar" : {
+            "type" : "string"
+          },
+          "colour" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "profileId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "colour", "name", "profileId" ]
+      },
+      "CalendarShare" : {
+        "type" : "object",
+        "properties" : {
+          "householdId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "permission" : {
+            "type" : "string",
+            "enum" : [ "READ", "WRITE" ]
+          },
+          "taggedProfileId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The household member this calendar is about, if tagged"
+          }
+        },
+        "required" : [ "householdId", "permission" ]
       },
       "ChangePasswordRequest" : {
         "type" : "object",
@@ -1116,11 +2258,26 @@
           "primary" : {
             "type" : "boolean"
           },
+          "shareableWith" : {
+            "type" : "array",
+            "description" : "The households the caller may share this calendar with",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "shares" : {
+            "type" : "array",
+            "description" : "The households this calendar is shared with",
+            "items" : {
+              "$ref" : "#/components/schemas/CalendarShare"
+            }
+          },
           "timeZone" : {
             "type" : "string"
           }
         },
-        "required" : [ "access", "eventCount", "id", "name", "primary" ]
+        "required" : [ "access", "eventCount", "id", "name", "primary", "shareableWith", "shares" ]
       },
       "ConnectionView" : {
         "type" : "object",
@@ -1151,6 +2308,37 @@
         },
         "required" : [ "accountLabel", "id", "provider", "state" ]
       },
+      "CreatedEvent" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id" ]
+      },
+      "CreatedKioskEvent" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id" ]
+      },
+      "CreatedKioskLink" : {
+        "type" : "object",
+        "properties" : {
+          "link" : {
+            "$ref" : "#/components/schemas/KioskLink"
+          },
+          "token" : {
+            "type" : "string",
+            "description" : "The secret part of the link, shown this once: open /k/{token} on the device"
+          }
+        },
+        "required" : [ "link", "token" ]
+      },
       "Decision" : {
         "type" : "object",
         "properties" : {
@@ -1159,6 +2347,92 @@
           }
         },
         "required" : [ "accept" ]
+      },
+      "EventInput" : {
+        "type" : "object",
+        "properties" : {
+          "allDay" : {
+            "type" : "boolean"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "end" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "endDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "All-day events: the day after the last day"
+          },
+          "etag" : {
+            "type" : "string",
+            "description" : "Changes only: the version the person was looking at"
+          },
+          "location" : {
+            "type" : "string"
+          },
+          "repeat" : {
+            "type" : "string",
+            "description" : "New events only: how the event repeats; absent means not at all",
+            "enum" : [ "NONE", "DAILY", "WEEKLY", "MONTHLY", "YEARLY" ]
+          },
+          "start" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "Timed events: local date and time, such as 2026-12-14T09:30"
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date",
+            "description" : "All-day events: the first day"
+          },
+          "summary" : {
+            "type" : "string"
+          },
+          "timeZone" : {
+            "type" : "string",
+            "description" : "Timed events: the zone the times are meant in, such as Europe/Paris"
+          }
+        },
+        "required" : [ "allDay" ]
+      },
+      "HouseholdCalendar" : {
+        "type" : "object",
+        "properties" : {
+          "colour" : {
+            "type" : "string"
+          },
+          "householdOwned" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "permission" : {
+            "type" : "string",
+            "description" : "What the household may do: never more than the connected account may",
+            "enum" : [ "READ", "WRITE" ]
+          },
+          "sharedByProfileId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The profile of the member who shares it; absent when the household owns the connection or the member has left"
+          },
+          "taggedProfileId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "timeZone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "householdOwned", "id", "name", "permission" ]
       },
       "HouseholdDetail" : {
         "type" : "object",
@@ -1251,6 +2525,24 @@
         },
         "required" : [ "id", "name", "profileId", "role" ]
       },
+      "Identify" : {
+        "type" : "object",
+        "properties" : {
+          "pin" : {
+            "type" : "string",
+            "description" : "Required when the profile has a PIN"
+          },
+          "profileId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "unlock" : {
+            "type" : "boolean",
+            "description" : "Also show this person's own calendars; needs their opt-in and their PIN"
+          }
+        },
+        "required" : [ "profileId" ]
+      },
       "InstanceStatus" : {
         "type" : "object",
         "properties" : {
@@ -1296,6 +2588,147 @@
           }
         },
         "required" : [ "createdAt", "displayName", "id", "userId", "username" ]
+      },
+      "KioskActingProfile" : {
+        "type" : "object",
+        "properties" : {
+          "avatar" : {
+            "type" : "string"
+          },
+          "colour" : {
+            "type" : "string"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When the identification ends unless there is activity before then"
+          },
+          "profileId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "unlocked" : {
+            "type" : "boolean",
+            "description" : "Whether the person's own unshared calendars are showing"
+          }
+        },
+        "required" : [ "colour", "displayName", "expiresAt", "profileId", "unlocked" ]
+      },
+      "KioskDevice" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lastSeenAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "APPROVED", "REVOKED" ]
+          }
+        },
+        "required" : [ "createdAt", "id", "name", "state" ]
+      },
+      "KioskLink" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "devices" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/KioskDevice"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "permission" : {
+            "type" : "string",
+            "enum" : [ "READ", "WRITE" ]
+          }
+        },
+        "required" : [ "createdAt", "devices", "id", "name", "permission" ]
+      },
+      "KioskProfile" : {
+        "type" : "object",
+        "properties" : {
+          "avatar" : {
+            "type" : "string"
+          },
+          "canUnlock" : {
+            "type" : "boolean",
+            "description" : "The person allowed their PIN to show their own calendars here"
+          },
+          "colour" : {
+            "type" : "string"
+          },
+          "displayName" : {
+            "type" : "string"
+          },
+          "hasPin" : {
+            "type" : "boolean",
+            "description" : "Picking this profile asks for its PIN"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "canUnlock", "colour", "displayName", "hasPin", "id" ]
+      },
+      "KioskState" : {
+        "type" : "object",
+        "properties" : {
+          "acting" : {
+            "$ref" : "#/components/schemas/KioskActingProfile",
+            "description" : "Who is identified on the screen right now, if anyone"
+          },
+          "deviceName" : {
+            "type" : "string"
+          },
+          "householdName" : {
+            "type" : "string"
+          },
+          "permission" : {
+            "type" : "string",
+            "enum" : [ "READ", "WRITE" ]
+          },
+          "state" : {
+            "type" : "string",
+            "description" : "PENDING until an owner or maintainer approves the device",
+            "enum" : [ "PENDING", "APPROVED", "REVOKED" ]
+          }
+        },
+        "required" : [ "deviceName", "householdName", "permission", "state" ]
+      },
+      "KioskUnlock" : {
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "enabled" ]
       },
       "LoginRequest" : {
         "type" : "object",
@@ -1363,6 +2796,21 @@
         },
         "required" : [ "name" ]
       },
+      "NewLink" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "permission" : {
+            "type" : "string",
+            "enum" : [ "READ", "WRITE" ]
+          }
+        },
+        "required" : [ "name", "permission" ]
+      },
       "Notification" : {
         "type" : "object",
         "properties" : {
@@ -1383,6 +2831,92 @@
         },
         "required" : [ "createdAt", "id", "message", "read" ]
       },
+      "Occurrence" : {
+        "type" : "object",
+        "properties" : {
+          "allDay" : {
+            "type" : "boolean"
+          },
+          "calendarId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The calendar edits are sent to"
+          },
+          "calendarIds" : {
+            "type" : "array",
+            "description" : "Every selected calendar that holds this same event",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "canWrite" : {
+            "type" : "boolean",
+            "description" : "Whether the viewer may change it"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "endAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "endDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "etag" : {
+            "type" : "string",
+            "description" : "Version marker to send back with an edit, so a conflicting change is noticed"
+          },
+          "htmlLink" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "description" : "Identifies this occurrence at the provider; use it to edit or delete just this one"
+          },
+          "location" : {
+            "type" : "string"
+          },
+          "recurring" : {
+            "type" : "boolean"
+          },
+          "seriesId" : {
+            "type" : "string",
+            "description" : "For an occurrence of a repeating event, the event that holds the rules"
+          },
+          "startAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "summary" : {
+            "type" : "string"
+          },
+          "tentative" : {
+            "type" : "boolean"
+          },
+          "timeZone" : {
+            "type" : "string",
+            "description" : "The zone a timed event was entered in"
+          }
+        },
+        "required" : [ "allDay", "calendarId", "calendarIds", "canWrite", "id", "recurring", "tentative" ]
+      },
+      "PairRequest" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "token" ]
+      },
       "PasswordReset" : {
         "type" : "object",
         "properties" : {
@@ -1391,6 +2925,16 @@
           }
         },
         "required" : [ "newPassword" ]
+      },
+      "Pin" : {
+        "type" : "object",
+        "properties" : {
+          "pin" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [ "pin" ]
       },
       "ProfileDetails" : {
         "type" : "object",
@@ -1426,9 +2970,21 @@
           "displayName" : {
             "type" : "string"
           },
+          "hasPin" : {
+            "type" : "boolean",
+            "description" : "Whether a kiosk PIN is set"
+          },
           "id" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "kioskUnlock" : {
+            "type" : "boolean",
+            "description" : "The person allowed their PIN to show their unshared calendars on kiosks"
+          },
+          "pinLocked" : {
+            "type" : "boolean",
+            "description" : "The PIN stopped working after wrong attempts, until its owner signs in or a new one is set"
           },
           "role" : {
             "type" : "string",
@@ -1444,7 +3000,7 @@
             "description" : "Absent for a profile without a login"
           }
         },
-        "required" : [ "colour", "displayName", "id", "role" ]
+        "required" : [ "colour", "displayName", "hasPin", "id", "kioskUnlock", "pinLocked", "role" ]
       },
       "RoleChange" : {
         "type" : "object",
@@ -1514,6 +3070,21 @@
         },
         "required" : [ "setupCode" ]
       },
+      "ShareRequest" : {
+        "type" : "object",
+        "properties" : {
+          "permission" : {
+            "type" : "string",
+            "enum" : [ "READ", "WRITE" ]
+          },
+          "taggedProfileId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "A profile of that household; absent for no tag"
+          }
+        },
+        "required" : [ "permission" ]
+      },
       "StartRequest" : {
         "type" : "object",
         "properties" : {
@@ -1562,6 +3133,84 @@
           }
         },
         "required" : [ "displayName", "id", "instanceAdmin", "username" ]
+      },
+      "ViewCalendar" : {
+        "type" : "object",
+        "properties" : {
+          "calendar" : {
+            "$ref" : "#/components/schemas/AvailableCalendar"
+          },
+          "shown" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "calendar", "shown" ]
+      },
+      "ViewConfiguration" : {
+        "type" : "object",
+        "properties" : {
+          "calendars" : {
+            "type" : "array",
+            "description" : "Every calendar the view could show, each marked shown or not",
+            "items" : {
+              "$ref" : "#/components/schemas/ViewCalendar"
+            }
+          },
+          "colourBy" : {
+            "type" : "string",
+            "enum" : [ "CALENDAR", "PERSON" ]
+          },
+          "defaultCalendarId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The calendar preselected for new events, if one is set and can still be changed"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "layout" : {
+            "type" : "string"
+          },
+          "theme" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "calendars", "colourBy", "id", "layout", "theme" ]
+      },
+      "ViewUpdate" : {
+        "type" : "object",
+        "properties" : {
+          "clearDefaultCalendar" : {
+            "type" : "boolean",
+            "description" : "True removes the preselection"
+          },
+          "colourBy" : {
+            "type" : "string",
+            "description" : "Absent keeps the current rule",
+            "enum" : [ "CALENDAR", "PERSON" ]
+          },
+          "defaultCalendarId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The calendar preselected for new events; must be one the view can change"
+          },
+          "layout" : {
+            "type" : "string",
+            "description" : "Absent keeps the current layout"
+          },
+          "shown" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "boolean"
+            },
+            "description" : "Calendar ID to whether it is shown; calendars not mentioned keep their state"
+          },
+          "theme" : {
+            "type" : "string",
+            "description" : "Absent keeps the current theme"
+          }
+        }
       }
     }
   }

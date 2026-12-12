@@ -1,0 +1,120 @@
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--hearth-space-2);
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.dialog {
+  position: relative;
+  width: min(var(--hearth-dialog-width, 34rem), 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: var(--hearth-space-3);
+  border-radius: var(--hearth-radius);
+  background: var(--hearth-color-surface-raised);
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.3);
+}
+
+h2 {
+  margin: 0 0 var(--hearth-space-1);
+}
+
+.when {
+  color: var(--hearth-color-text-muted);
+}
+
+.label {
+  display: block;
+  color: var(--hearth-color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.description {
+  white-space: pre-wrap;
+}
+
+.buttons,
+.times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hearth-space-1);
+}
+
+/* The time has no visible label of its own, so it lines up with the date beside it at the bottom. */
+.times {
+  align-items: flex-end;
+}
+
+.times .field {
+  flex: 1 1 8rem;
+}
+
+.buttons {
+  margin-top: var(--hearth-space-2);
+}
+
+/* Touch entry: rows of large buttons instead of typing. */
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: var(--hearth-space-2);
+}
+
+.choice {
+  min-width: var(--hearth-touch-target);
+  min-height: var(--hearth-touch-target);
+  padding: 0 0.9rem;
+  border: 1px solid var(--hearth-color-border);
+  border-radius: calc(var(--hearth-radius) / 2);
+  background: var(--hearth-color-surface);
+  color: var(--hearth-color-text);
+  font: inherit;
+  cursor: pointer;
+
+  &.chosen {
+    border-color: var(--hearth-color-accent);
+    background: var(--hearth-color-accent);
+    color: #fff;
+    font-weight: 600;
+  }
+}
+
+.picker.hours .choice {
+  padding: 0;
+}
+
+.scope {
+  margin: 0 0 var(--hearth-space-2);
+  padding: var(--hearth-space-1) var(--hearth-space-2);
+  border: 1px solid var(--hearth-color-border);
+  border-radius: calc(var(--hearth-radius) / 2);
+
+  .field {
+    margin: 0;
+    min-height: var(--hearth-touch-target);
+  }
+}
+
+/* Phone: the dialog takes the whole screen. */
+@media (max-width: 599px) {
+  :host {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .dialog {
+    width: 100%;
+    border-radius: 0;
+  }
+}

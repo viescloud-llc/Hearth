@@ -24,6 +24,32 @@ interface CalendarProvider {
 	 */
 	EventPage listEvents(String accessToken, String providerCalendarId, String syncToken, String pageToken);
 
+	/**
+	 * Creates an event and returns it as the provider stored it.
+	 * @throws WriteRefusedException when the account may not change this calendar
+	 */
+	ProviderEvent insertEvent(String accessToken, String providerCalendarId, EventDraft draft);
+
+	/**
+	 * Changes an event, or one occurrence of a repeating event when given that occurrence's ID.
+	 * @param expectedEtag the version the change is based on, or null to change whatever is there
+	 * @throws EventChangedException when the event is no longer at that version
+	 * @throws EventGoneException when the event no longer exists
+	 */
+	ProviderEvent patchEvent(String accessToken, String providerCalendarId, String providerEventId, EventDraft draft,
+			String expectedEtag);
+
+	/** Deletes an event or one occurrence; the same conditions as {@link #patchEvent} apply. */
+	void deleteEvent(String accessToken, String providerCalendarId, String providerEventId, String expectedEtag);
+
+	/**
+	 * The content of an event as someone entered it.
+	 * @param recurrence rule lines for a new repeating event; null leaves an existing event's rules alone
+	 */
+	record EventDraft(String summary, String description, String location, EventTime start, EventTime end,
+			String recurrence) {
+	}
+
 	enum Access {
 
 		OWNER, WRITER, READER
@@ -66,6 +92,21 @@ interface CalendarProvider {
 
 	/** The provider has forgotten the sync position; the calendar must be copied again from scratch. */
 	class SyncPositionLostException extends RuntimeException {
+
+	}
+
+	/** Someone changed the event at the provider since the version the edit was based on. */
+	class EventChangedException extends RuntimeException {
+
+	}
+
+	/** The event was deleted at the provider. */
+	class EventGoneException extends RuntimeException {
+
+	}
+
+	/** The provider does not let this account change the calendar. */
+	class WriteRefusedException extends RuntimeException {
 
 	}
 

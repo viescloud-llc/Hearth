@@ -1,0 +1,207 @@
+<div class="backdrop" (click)="close()"></div>
+<section class="dialog" role="dialog" aria-modal="true" [attr.aria-label]="occurrence() ? 'Event' : 'New event'">
+  @if (problem(); as message) {
+    <p class="message problem" role="alert">{{ message }}</p>
+  }
+
+  @switch (step()) {
+    @case ('show') {
+      @if (occurrence(); as event) {
+        <h2>{{ event.summary || '(No title)' }}</h2>
+        <p class="when">
+          @if (event.allDay) {
+            {{ firstDay(event) | when: 'full' }}
+            @if (!oneDay(event)) {
+              – {{ lastDay(event) | when: 'full' }}
+            }
+            · all day
+          } @else {
+            {{ event.startAt | when: 'full' }}, {{ event.startAt | when: 'time' }} –
+            @if (!oneDay(event)) {
+              {{ event.endAt | when: 'full' }},
+            }
+            {{ event.endAt | when: 'time' }}
+          }
+          @if (event.recurring) {
+            · repeats
+          }
+        </p>
+        @if (event.location) {
+          <p><span class="label">Where</span> {{ event.location }}</p>
+        }
+        @if (event.description) {
+          <p class="description"><span class="label">Notes</span> {{ event.description }}</p>
+        }
+        @if (calendarNames()) {
+          <p><span class="label">Calendar</span> {{ calendarNames() }}</p>
+        }
+        @if (!event.canWrite) {
+          <p class="message warning">You can view this event but not change it.</p>
+        }
+        <div class="buttons">
+          @if (event.canWrite) {
+            <button type="button" class="button" [disabled]="busy()" (click)="edit()">Edit</button>
+            <button type="button" class="button danger" [disabled]="busy()" (click)="step.set('confirm-delete')">Delete</button>
+          }
+          <button type="button" class="button secondary" (click)="close()">Close</button>
+        </div>
+      }
+    }
+
+    @case ('confirm-delete') {
+      @if (occurrence(); as event) {
+        <h2>Delete "{{ event.summary || '(No title)' }}"?</h2>
+        @if (event.recurring) {
+          <ng-container *ngTemplateOutlet="scopeChoice" />
+        }
+        <p class="muted">It is deleted from the calendar itself, for everyone who sees it.</p>
+        <div class="buttons">
+          <button type="button" class="button danger" [disabled]="busy()" (click)="remove()">Yes, delete</button>
+          <button type="button" class="button secondary" (click)="step.set('show')">Cancel</button>
+        </div>
+      }
+    }
+
+    @case ('edit') {
+      <h2>{{ occurrence() ? 'Edit event' : 'New event' }}</h2>
+      <form (ngSubmit)="save()">
+        <label class="field">
+          <span>Title</span>
+          <input type="text" name="summary" maxlength="500" [(ngModel)]="summary" />
+        </label>
+
+        @if (!occurrence()) {
+          <label class="field">
+            <span>Calendar</span>
+            <select name="calendarId" [(ngModel)]="calendarId">
+              @for (calendar of writable(); track calendar.id) {
+                <option [value]="calendar.id">{{ calendar.name }}{{ calendar.householdName ? ' (' + calendar.householdName + ')' : '' }}</option>
+              }
+            </select>
+          </label>
+        }
+
+        @if (touch()) {
+          @if (suggestions().length > 0 && !summary) {
+            <div class="picker" role="group" aria-label="Suggested titles">
+              @for (suggestion of suggestions(); track suggestion) {
+                <button type="button" class="choice" (click)="summary = suggestion">{{ suggestion }}</button>
+              }
+            </div>
+          }
+          <div class="picker" role="group" aria-label="Day">
+            @for (day of dayChoices(); track day.iso) {
+              <button type="button" class="choice" [class.chosen]="startDate === day.iso" [attr.aria-pressed]="startDate === day.iso"
+                (click)="setStart(day.iso, startTime)">{{ day.label }}</button>
+            }
+          </div>
+          <div class="picker" role="group" aria-label="All day or at a time">
+            <button type="button" class="choice" [class.chosen]="!allDay" [attr.aria-pressed]="!allDay" (click)="setAllDay(false)">At a time</button>
+            <button type="button" class="choice" [class.chosen]="allDay" [attr.aria-pressed]="allDay" (click)="setAllDay(true)">All day</button>
+          </div>
+          @if (allDay) {
+            <div class="picker" role="group" aria-label="How many days">
+              @for (option of dayCounts; track option.days) {
+                <button type="button" class="choice" [class.chosen]="dayCount() === option.days" [attr.aria-pressed]="dayCount() === option.days"
+                  (click)="pickDayCount(option.days)">{{ option.label }}</button>
+              }
+            </div>
+          } @else {
+            <div class="picker hours" role="group" aria-label="Hour">
+              @for (hour of hours; track hour) {
+                <button type="button" class="choice" [class.chosen]="startHour() === hour" [attr.aria-pressed]="startHour() === hour"
+                  (click)="pickHour(hour)">{{ hour }}</button>
+              }
+            </div>
+            <div class="picker" role="group" aria-label="Minute">
+              @for (minute of minutes; track minute) {
+                <button type="button" class="choice" [class.chosen]="startMinute() === minute" [attr.aria-pressed]="startMinute() === minute"
+                  (click)="pickMinute(minute)">:{{ minute }}</button>
+              }
+            </div>
+            <div class="picker" role="group" aria-label="Length">
+              @for (option of lengths; track option.minutes) {
+                <button type="button" class="choice" [class.chosen]="lengthMinutes() === option.minutes" [attr.aria-pressed]="lengthMinutes() === option.minutes"
+                  (click)="pickLength(option.minutes)">{{ option.label }}</button>
+              }
+            </div>
+          }
+        } @else {
+          <label class="field inline">
+            <input type="checkbox" name="allDay" [(ngModel)]="allDay" />
+            <span>All day</span>
+          </label>
+
+          <div class="times">
+            <label class="field">
+              <span>{{ allDay ? 'First day' : 'Starts' }}</span>
+              <input type="date" name="startDate" required [ngModel]="startDate" (ngModelChange)="setStart($event, startTime)" />
+            </label>
+            @if (!allDay) {
+              <label class="field">
+                <span class="visually-hidden">Start time</span>
+                <input type="time" name="startTime" required [ngModel]="startTime" (ngModelChange)="setStart(startDate, $event)" />
+              </label>
+            }
+          </div>
+          <div class="times">
+            <label class="field">
+              <span>{{ allDay ? 'Last day' : 'Ends' }}</span>
+              <input type="date" name="endDate" required [(ngModel)]="endDate" />
+            </label>
+            @if (!allDay) {
+              <label class="field">
+                <span class="visually-hidden">End time</span>
+                <input type="time" name="endTime" required [(ngModel)]="endTime" />
+              </label>
+            }
+          </div>
+
+        }
+
+        @if (!occurrence()) {
+          <label class="field">
+            <span>Repeat</span>
+            <select name="repeat" [(ngModel)]="repeat">
+              @for (option of repeats; track option.id) {
+                <option [value]="option.id">{{ option.label }}</option>
+              }
+            </select>
+          </label>
+        }
+
+        <label class="field">
+          <span>Where</span>
+          <input type="text" name="location" [(ngModel)]="location" />
+        </label>
+        <label class="field">
+          <span>Notes</span>
+          <textarea name="description" rows="3" [(ngModel)]="description"></textarea>
+        </label>
+
+        @if (occurrence()?.recurring) {
+          <ng-container *ngTemplateOutlet="scopeChoice" />
+        }
+
+        <div class="buttons">
+          <button type="submit" class="button" [disabled]="busy()">Save</button>
+          <button type="button" class="button secondary" (click)="occurrence() ? step.set('show') : close()">Cancel</button>
+        </div>
+      </form>
+    }
+  }
+</section>
+
+<ng-template #scopeChoice>
+  <fieldset class="scope">
+    <legend>This event repeats</legend>
+    <label class="field inline">
+      <input type="radio" name="scope" value="THIS" [(ngModel)]="scope" />
+      <span>Only this event</span>
+    </label>
+    <label class="field inline">
+      <input type="radio" name="scope" value="ALL" [(ngModel)]="scope" />
+      <span>All events</span>
+    </label>
+  </fieldset>
+</ng-template>

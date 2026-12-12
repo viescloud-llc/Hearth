@@ -1,6 +1,6 @@
 # Hearth V1 specification
 
-Status: draft for review, 2026-12-11. Implementation started the same day; see the checklist for what is built.
+Status: implemented as written, 2026-12-11, except the trial with the real family. The points in section 14 were never explicitly confirmed and were built as proposed. See the checklist for what is verified and how.
 
 Progress is tracked in [v1-todo.md](v1-todo.md).
 

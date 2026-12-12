@@ -39,7 +39,7 @@ public abstract class IntegrationTest {
 
 	@BeforeEach
 	void emptyInstance() {
-		this.jdbc.execute("truncate app_user, instance_setting, spring_session, household, connection cascade");
+		this.jdbc.execute("truncate app_user, instance_setting, spring_session, household, connection, share, view, audit_entry cascade");
 		this.limiter.reset();
 		this.events.clear();
 	}

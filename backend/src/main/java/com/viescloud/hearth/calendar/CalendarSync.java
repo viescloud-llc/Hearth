@@ -100,6 +100,45 @@ public class CalendarSync {
 		}
 	}
 
+	/**
+	 * Brings one calendar's events up to date, for use around an edit. Quicker than a whole
+	 * connection, and does not look for new or removed calendars.
+	 */
+	public void refreshCalendar(UUID calendarId) {
+		StoredCalendar calendar = this.store.find(calendarId).orElse(null);
+		if (calendar == null) {
+			return;
+		}
+		UUID connectionId = calendar.connectionId();
+		synchronized (this.locks.computeIfAbsent(connectionId, id -> new Object())) {
+			Connection connection = this.connections.find(connectionId).orElse(null);
+			if (connection == null) {
+				return;
+			}
+			CalendarProvider provider = this.providers.get(connection.provider());
+			// Read again inside the lock: another refresh may just have moved the sync position.
+			StoredCalendar current = this.store.find(calendarId).orElse(null);
+			if (current == null) {
+				return;
+			}
+			try {
+				refreshEvents(provider, this.connections.accessToken(connectionId), current);
+			}
+			catch (AccessRejectedException ex) {
+				this.connections.discardAccessToken(connectionId);
+				refreshEvents(provider, this.connections.accessToken(connectionId), current);
+			}
+			catch (CalendarGoneException ex) {
+				this.store.deleteCalendar(calendarId);
+			}
+		}
+	}
+
+	/** The provider that serves a connection. */
+	CalendarProvider providerOf(Connection connection) {
+		return this.providers.get(connection.provider());
+	}
+
 	private void refresh(UUID connectionId, CalendarProvider provider) {
 		String token = this.connections.accessToken(connectionId);
 		// Calendars the account can only see as free/busy blocks carry no events to copy.

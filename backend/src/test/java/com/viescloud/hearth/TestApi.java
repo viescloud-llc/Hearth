@@ -29,6 +29,9 @@ public class TestApi {
 
 	public boolean sendCsrfToken = true;
 
+	/** Sent with every request; for pretending to arrive through the reverse proxy. */
+	public final Map<String, String> headers = new java.util.HashMap<>();
+
 	public TestApi(int port) {
 		this.origin = "http://localhost:" + port;
 	}
@@ -67,6 +70,32 @@ public class TestApi {
 		return send("DELETE", path, null);
 	}
 
+	/**
+	 * Opens a server-sent event stream and returns the names of the events as they arrive.
+	 * The connection stays open until the server closes it.
+	 */
+	public java.util.concurrent.BlockingQueue<String> stream(String path) {
+		java.util.concurrent.BlockingQueue<String> events = new java.util.concurrent.LinkedBlockingQueue<>();
+		HttpRequest request = HttpRequest.newBuilder(URI.create(this.origin + path))
+			.header("Accept", "text/event-stream")
+			.build();
+		this.http.sendAsync(request, HttpResponse.BodyHandlers.ofLines()).thenAccept(response -> {
+			if (response.statusCode() != 200) {
+				events.add("status:" + response.statusCode());
+				return;
+			}
+			try {
+				response.body().filter(line -> line.startsWith("event:")).forEach(
+						line -> events.add(line.substring("event:".length()).strip()));
+			}
+			catch (RuntimeException ex) {
+				// The connection was cut.
+			}
+			events.add("closed");
+		});
+		return events;
+	}
+
 	public Optional<HttpCookie> cookie(String name) {
 		return this.cookies.getCookieStore().getCookies().stream().filter(c -> c.getName().equals(name)).findFirst();
 	}
@@ -84,6 +113,7 @@ public class TestApi {
 			if (body != null) {
 				request.header("Content-Type", "application/json");
 			}
+			this.headers.forEach(request::header);
 			if (changes && this.sendCsrfToken) {
 				cookie("XSRF-TOKEN").ifPresent(token -> request.header("X-XSRF-TOKEN", token.getValue()));
 			}

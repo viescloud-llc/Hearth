@@ -56,6 +56,11 @@ public final class FakeGoogle {
 
 	public volatile boolean forgetSyncTokens;
 
+	/** Every change Hearth asked for, as "METHOD calendar[/event]". */
+	public final List<String> writes = new CopyOnWriteArrayList<>();
+
+	private int created;
+
 	private record Versioned(Map<String, Object> event, int version) {
 	}
 
@@ -66,11 +71,12 @@ public final class FakeGoogle {
 		catch (IOException ex) {
 			throw new IllegalStateException(ex);
 		}
+		this.server.createContext("/auth", this::consent);
 		this.server.createContext("/token", this::token);
 		this.server.createContext("/userinfo", this::userinfo);
 		this.server.createContext("/revoke", this::revoke);
 		this.server.createContext("/calendar/v3/users/me/calendarList", this::calendarList);
-		this.server.createContext("/calendar/v3/calendars/", this::eventList);
+		this.server.createContext("/calendar/v3/calendars/", this::events);
 		this.server.start();
 	}
 
@@ -85,6 +91,7 @@ public final class FakeGoogle {
 		this.revoked.clear();
 		this.tokenRequests.clear();
 		this.eventListings.clear();
+		this.writes.clear();
 		this.forgetSyncTokens = false;
 	}
 
@@ -94,7 +101,9 @@ public final class FakeGoogle {
 		Map<String, Object> calendar = new LinkedHashMap<>();
 		calendar.put("id", id);
 		calendar.put("summary", name);
-		calendar.put("backgroundColor", "#16a765");
+		// Google gives every calendar a colour; vary it so calendars can be told apart.
+		String[] palette = { "#16a765", "#4285f4", "#f6bf26", "#d50000", "#8e24aa" };
+		calendar.put("backgroundColor", palette[this.calendars.values().stream().mapToInt(List::size).sum() % palette.length]);
 		calendar.put("timeZone", "Europe/Paris");
 		calendar.put("accessRole", accessRole);
 		if (primary) {
@@ -118,6 +127,12 @@ public final class FakeGoogle {
 		this.events.get(calendarId).put((String) copy.get("id"), new Versioned(copy, ++this.version));
 	}
 
+	/** The event as Google currently holds it, or null. */
+	public synchronized Map<String, Object> stored(String calendarId, String eventId) {
+		Versioned versioned = this.events.get(calendarId).get(eventId);
+		return (versioned != null) ? versioned.event() : null;
+	}
+
 	/** Deletes an event the way Google reports it: as a cancelled stub. */
 	public synchronized void cancel(String calendarId, String eventId) {
 		Map<String, Object> stub = new LinkedHashMap<>();
@@ -132,6 +147,20 @@ public final class FakeGoogle {
 	}
 
 	// ---- Endpoints
+
+	/** The account that "approves" when a browser is sent to the consent page. */
+	public volatile String consentAs = "demo@example.org";
+
+	/** Google's consent page, with the person's approval taken as given: straight back to Hearth with a code. */
+	private void consent(HttpExchange exchange) throws IOException {
+		Map<String, String> query = form(exchange.getRequestURI().getRawQuery());
+		String back = query.get("redirect_uri") + "?code="
+				+ java.net.URLEncoder.encode("code:" + this.consentAs, StandardCharsets.UTF_8) + "&state="
+				+ java.net.URLEncoder.encode(query.get("state"), StandardCharsets.UTF_8);
+		exchange.getResponseHeaders().add("Location", back);
+		exchange.sendResponseHeaders(302, -1);
+		exchange.close();
+	}
 
 	private synchronized void token(HttpExchange exchange) throws IOException {
 		Map<String, String> form = form(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
@@ -177,20 +206,146 @@ public final class FakeGoogle {
 		}
 	}
 
-	private synchronized void eventList(HttpExchange exchange) throws IOException {
-		if (account(exchange) == null) {
+	/** Routes /calendars/{calendar}/events and /calendars/{calendar}/events/{event} by method. */
+	private synchronized void events(HttpExchange exchange) throws IOException {
+		String email = account(exchange);
+		if (email == null) {
 			return;
 		}
-		String path = exchange.getRequestURI().getPath();
-		String calendarId = URLDecoder.decode(
-				path.substring("/calendar/v3/calendars/".length(), path.length() - "/events".length()),
-				StandardCharsets.UTF_8);
-		Map<String, String> query = form(exchange.getRequestURI().getRawQuery());
+		String[] parts = exchange.getRequestURI().getRawPath().substring("/calendar/v3/calendars/".length()).split("/");
+		String calendarId = URLDecoder.decode(parts[0], StandardCharsets.UTF_8);
+		String eventId = (parts.length > 2) ? URLDecoder.decode(parts[2], StandardCharsets.UTF_8) : null;
 		Map<String, Versioned> stored = this.events.get(calendarId);
 		if (stored == null) {
 			respond(exchange, 404, Map.of("error", Map.of("code", 404)));
 			return;
 		}
+		String method = exchange.getRequestMethod();
+		if (method.equals("GET")) {
+			eventList(exchange, stored);
+			return;
+		}
+		this.writes.add(method + " " + calendarId + ((eventId != null) ? "/" + eventId : ""));
+		boolean readOnly = this.calendars.getOrDefault(email, List.of())
+			.stream()
+			.anyMatch(calendar -> calendar.get("id").equals(calendarId) && calendar.get("accessRole").equals("reader"));
+		if (readOnly) {
+			respond(exchange, 403, Map.of("error", Map.of("code", 403, "message", "Forbidden")));
+			return;
+		}
+		@SuppressWarnings("unchecked")
+		Map<String, Object> body = method.equals("DELETE") ? Map.of()
+				: JSON.readValue(exchange.getRequestBody().readAllBytes(), Map.class);
+		if (method.equals("POST")) {
+			Map<String, Object> created = withoutNulls(body);
+			String id = "created" + (++this.created);
+			created.put("id", id);
+			created.put("iCalUID", id + "@google.com");
+			event(calendarId, created);
+			respond(exchange, 200, stored.get(id).event());
+			return;
+		}
+		Versioned existing = stored.get(eventId);
+		Map<String, Object> base;
+		if (existing != null && !"cancelled".equals(existing.event().get("status"))) {
+			String expected = exchange.getRequestHeaders().getFirst("If-Match");
+			if (expected != null && !expected.equals(existing.event().get("etag"))) {
+				respond(exchange, 412, Map.of("error", Map.of("code", 412, "message", "Precondition Failed")));
+				return;
+			}
+			base = existing.event();
+		}
+		else {
+			// An occurrence of a repeating event that has no exception yet: "<repeating event>_<start>".
+			int separator = eventId.lastIndexOf('_');
+			Versioned series = (existing == null && separator > 0) ? stored.get(eventId.substring(0, separator)) : null;
+			if (series == null || !series.event().containsKey("recurrence")) {
+				respond(exchange, 404, Map.of("error", Map.of("code", 404, "message", "Not Found")));
+				return;
+			}
+			base = occurrence(series.event(), eventId, eventId.substring(separator + 1));
+		}
+		if (method.equals("DELETE")) {
+			if (base.containsKey("recurringEventId")) {
+				Map<String, Object> cancelled = new LinkedHashMap<>();
+				cancelled.put("id", eventId);
+				cancelled.put("status", "cancelled");
+				cancelled.put("recurringEventId", base.get("recurringEventId"));
+				cancelled.put("originalStartTime", base.get("originalStartTime"));
+				stored.put(eventId, new Versioned(cancelled, ++this.version));
+			}
+			else {
+				cancel(calendarId, eventId);
+			}
+			exchange.sendResponseHeaders(204, -1);
+			exchange.close();
+			return;
+		}
+		Map<String, Object> patched = new LinkedHashMap<>(base);
+		body.forEach((key, value) -> {
+			if (value == null) {
+				patched.remove(key);
+			}
+			else if (value instanceof Map<?, ?> nested) {
+				patched.put(key, withoutNulls(nested));
+			}
+			else {
+				patched.put(key, value);
+			}
+		});
+		event(calendarId, patched);
+		respond(exchange, 200, stored.get(eventId).event());
+	}
+
+	/** What Google returns for one occurrence of a repeating event: the event's content at that occurrence's time. */
+	private static Map<String, Object> occurrence(Map<String, Object> series, String id, String stamp) {
+		Map<String, Object> occurrence = new LinkedHashMap<>(series);
+		occurrence.remove("recurrence");
+		occurrence.put("id", id);
+		occurrence.put("recurringEventId", series.get("id"));
+		@SuppressWarnings("unchecked")
+		Map<String, Object> seriesStart = (Map<String, Object>) series.get("start");
+		@SuppressWarnings("unchecked")
+		Map<String, Object> seriesEnd = (Map<String, Object>) series.get("end");
+		if (stamp.length() == 8) {
+			java.time.LocalDate start = java.time.LocalDate.parse(stamp, java.time.format.DateTimeFormatter.BASIC_ISO_DATE);
+			long days = java.time.temporal.ChronoUnit.DAYS.between(
+					java.time.LocalDate.parse((String) seriesStart.get("date")),
+					java.time.LocalDate.parse((String) seriesEnd.get("date")));
+			occurrence.put("start", Map.of("date", start.toString()));
+			occurrence.put("end", Map.of("date", start.plusDays(days).toString()));
+			occurrence.put("originalStartTime", Map.of("date", start.toString()));
+		}
+		else {
+			java.time.Instant start = java.time.LocalDateTime
+				.parse(stamp, java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'"))
+				.toInstant(java.time.ZoneOffset.UTC);
+			java.time.Duration length = java.time.Duration.between(
+					java.time.OffsetDateTime.parse((String) seriesStart.get("dateTime")),
+					java.time.OffsetDateTime.parse((String) seriesEnd.get("dateTime")));
+			Object zone = seriesStart.get("timeZone");
+			occurrence.put("start", Map.of("dateTime", start.toString(), "timeZone", zone));
+			occurrence.put("end", Map.of("dateTime", start.plus(length).toString(), "timeZone", zone));
+			occurrence.put("originalStartTime", Map.of("dateTime", start.toString(), "timeZone", zone));
+		}
+		return occurrence;
+	}
+
+	private static Map<String, Object> withoutNulls(Map<?, ?> map) {
+		Map<String, Object> clean = new LinkedHashMap<>();
+		map.forEach((key, value) -> {
+			if (value instanceof Map<?, ?> nested) {
+				clean.put((String) key, withoutNulls(nested));
+			}
+			else if (value != null) {
+				clean.put((String) key, value);
+			}
+		});
+		return clean;
+	}
+
+	private void eventList(HttpExchange exchange, Map<String, Versioned> stored) throws IOException {
+		Map<String, String> query = form(exchange.getRequestURI().getRawQuery());
 		String syncToken = query.get("syncToken");
 		int page = Integer.parseInt(query.getOrDefault("pageToken", "0"));
 		if (page == 0) {

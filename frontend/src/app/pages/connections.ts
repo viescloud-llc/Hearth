@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -8,11 +7,16 @@ import { refreshConnection } from '../api/fn/calendars/refresh-connection';
 import { disconnect } from '../api/fn/connections/disconnect';
 import { listConnections } from '../api/fn/connections/list-connections';
 import { startGoogleConnection } from '../api/fn/connections/start-google-connection';
+import { getHousehold } from '../api/fn/households/get-household';
+import { shareCalendar } from '../api/fn/sharing/share-calendar';
+import { unshareCalendar } from '../api/fn/sharing/unshare-calendar';
 import { ConnectionCalendar } from '../api/models/connection-calendar';
 import { ConnectionView } from '../api/models/connection-view';
+import { HouseholdDetail } from '../api/models/household-detail';
 import { HouseholdsStore } from '../core/households-store';
 import { problemMessage } from '../core/problem';
 import { Session } from '../core/session';
+import { WhenPipe } from '../core/when.pipe';
 
 /** What the callback from Google reports in the address, in words. */
 const RESULTS: Record<string, { ok: boolean; text: string }> = {
@@ -33,7 +37,7 @@ export const navigation = { go: (url: string) => window.location.assign(url) };
 
 @Component({
   selector: 'app-connections',
-  imports: [DatePipe, RouterLink],
+  imports: [RouterLink, WhenPipe],
   styles: `
     .calendars {
       flex-basis: 100%;
@@ -48,6 +52,36 @@ export const navigation = { go: (url: string) => window.location.assign(url) };
       flex-wrap: wrap;
       gap: var(--hearth-space-1);
       padding: 0.25rem 0;
+    }
+
+    .shares {
+      flex-basis: 100%;
+      margin: 0 0 var(--hearth-space-1);
+      padding: 0 0 0 1.25rem;
+      list-style: none;
+    }
+
+    .shares li,
+    .shares label {
+      justify-content: flex-start;
+      align-items: center;
+      gap: var(--hearth-space-1);
+    }
+
+    .shares label {
+      display: flex;
+      flex-wrap: wrap;
+      color: var(--hearth-color-text-muted);
+    }
+
+    .shares select {
+      min-height: var(--hearth-touch-target);
+      padding: 0 var(--hearth-space-1);
+      border: 1px solid var(--hearth-color-border);
+      border-radius: calc(var(--hearth-radius) / 2);
+      background: var(--hearth-color-surface);
+      color: var(--hearth-color-text);
+      font: inherit;
     }
 
     .dot {
@@ -66,7 +100,8 @@ export const navigation = { go: (url: string) => window.location.assign(url) };
     <section class="card wide">
       <h1>Connections</h1>
       <p class="muted">
-        Connect a Google account to bring its calendars into Hearth. Nothing is visible to a household until you share it.
+        Connect a Google account to bring its calendars into Hearth. A calendar is visible to a household only once you
+        share it below, calendar by calendar.
       </p>
       @if (outcome(); as message) {
         <p class="message" [class.ok]="message.ok" [class.problem]="!message.ok" role="status">{{ message.text }}</p>
@@ -139,11 +174,42 @@ export const navigation = { go: (url: string) => window.location.assign(url) };
                     <span class="muted">
                       {{ accessNames[calendar.access] }} ·
                       @if (calendar.lastSyncedAt) {
-                        {{ calendar.eventCount }} events · updated {{ calendar.lastSyncedAt | date: 'short' }}
+                        {{ calendar.eventCount }} events · updated {{ calendar.lastSyncedAt | when: 'dateTime' }}
                       } @else {
                         being copied…
                       }
                     </span>
+                    <ul class="shares">
+                      @for (householdId of calendar.shareableWith; track householdId) {
+                        @if (households()[householdId]; as household) {
+                          <li>
+                            <label>
+                              <span>Share with {{ household.name }}</span>
+                              <select #permission [attr.aria-label]="'Share ' + calendar.name + ' with ' + household.name"
+                                (change)="setShare(calendar, householdId, permission.value)">
+                                <option value="" [selected]="!shareWith(calendar, householdId)">Not shared</option>
+                                <option value="READ" [selected]="shareWith(calendar, householdId)?.permission === 'READ'">Can view</option>
+                                @if (calendar.access !== 'READER') {
+                                  <option value="WRITE" [selected]="shareWith(calendar, householdId)?.permission === 'WRITE'">Can view and change</option>
+                                }
+                              </select>
+                            </label>
+                            @if (shareWith(calendar, householdId); as share) {
+                              <label>
+                                <span>This calendar is about</span>
+                                <select #tag [attr.aria-label]="'Who ' + calendar.name + ' is about in ' + household.name"
+                                  (change)="setTag(calendar, householdId, tag.value)">
+                                  <option value="" [selected]="!share.taggedProfileId">Nobody in particular</option>
+                                  @for (profile of household.profiles; track profile.id) {
+                                    <option [value]="profile.id" [selected]="share.taggedProfileId === profile.id">{{ profile.displayName }}</option>
+                                  }
+                                </select>
+                              </label>
+                            }
+                          </li>
+                        }
+                      }
+                    </ul>
                   </li>
                 }
               </ul>
@@ -165,6 +231,8 @@ export class Connections {
   protected readonly accessNames = ACCESS_NAMES;
   protected readonly connections = signal<ConnectionView[] | null>(null);
   protected readonly calendars = signal<Record<string, ConnectionCalendar[]>>({});
+  /** The households calendars can be shared with, with their profiles for tagging. */
+  protected readonly households = signal<Record<string, HouseholdDetail>>({});
   protected readonly problem = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly confirming = signal<string | null>(null);
@@ -204,6 +272,35 @@ export class Connections {
     });
   }
 
+  protected shareWith(calendar: ConnectionCalendar, householdId: string) {
+    return calendar.shares.find((share) => share.householdId === householdId);
+  }
+
+  /** Shares, changes or (with an empty permission) stops sharing a calendar with a household. */
+  protected setShare(calendar: ConnectionCalendar, householdId: string, permission: string): Promise<void> {
+    return this.attempt(async () => {
+      if (permission === 'READ' || permission === 'WRITE') {
+        const taggedProfileId = this.shareWith(calendar, householdId)?.taggedProfileId;
+        await this.api.invoke(shareCalendar, { calendarId: calendar.id, householdId, body: { permission, taggedProfileId } });
+      } else {
+        await this.api.invoke(unshareCalendar, { calendarId: calendar.id, householdId });
+      }
+    });
+  }
+
+  protected setTag(calendar: ConnectionCalendar, householdId: string, profileId: string): Promise<void> {
+    return this.attempt(async () => {
+      const share = this.shareWith(calendar, householdId);
+      if (share) {
+        await this.api.invoke(shareCalendar, {
+          calendarId: calendar.id,
+          householdId,
+          body: { permission: share.permission, taggedProfileId: profileId || undefined },
+        });
+      }
+    });
+  }
+
   /** Runs a change, then reloads the connections and their calendars. */
   private async attempt(change: () => Promise<void>): Promise<void> {
     this.busy.set(true);
@@ -221,6 +318,14 @@ export class Connections {
           calendars[connection.id] = await this.api.invoke(listConnectionCalendars, { connectionId: connection.id });
         }),
       );
+      const households: Record<string, HouseholdDetail> = {};
+      const ids = new Set(Object.values(calendars).flatMap((group) => group.flatMap((calendar) => calendar.shareableWith)));
+      await Promise.all(
+        [...ids].map(async (householdId) => {
+          households[householdId] = await this.api.invoke(getHousehold, { householdId });
+        }),
+      );
+      this.households.set(households);
       this.connections.set(list);
       this.calendars.set(calendars);
     } catch (error) {
